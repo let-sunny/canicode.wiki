@@ -170,7 +170,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Keep**: `src/mcp/server.ts` (canicode MCP server), `canicode-mcp` bin, REST API `input` param.
 ### Prompt doesn't use component/token info (#127)
 
-- **Finding**: design-tree provides `[component: ...]` annotations but PROMPT.md doesn't instruct AI to create reusable structures from them. AI outputs flat HTML ignoring component boundaries.
-- **Correction**: Component annotations are not usable yet — only component descriptions would be actionable, and those are currently missing from most designs.
-- **Survey approach**: Ask AI "if component descriptions were available, would you have used them?" rather than assuming they're already useful.
-- **Decision**: Validate via #119 survey before changing prompt. Don't add instructions for features that aren't available yet.
+- **Finding**: design-tree provides `[component: ...]` annotations and color values, but PROMPT.md doesn't instruct AI to create reusable structures or CSS variables from them. AI outputs flat HTML with duplicated inline styles.
+- **Decision**: Add component/token usage instructions to PROMPT.md FIRST, then validate via #119 survey whether it actually helped.
+- **Sequence**: Improve prompt → run survey → "helped" = keep / "didn't help" = revert.
+- **Note**: Component descriptions are missing from most designs, so survey should ask "if descriptions were available, would you have used them?".
