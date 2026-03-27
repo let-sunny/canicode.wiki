@@ -174,3 +174,10 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Decision**: Add component/token usage instructions to PROMPT.md FIRST, then validate via #119 survey whether it actually helped.
 - **Sequence**: Improve prompt → run survey → "helped" = keep / "didn't help" = revert.
 - **Note**: Component descriptions are missing from most designs, so survey should ask "if descriptions were available, would you have used them?".
+
+### Design-tree variable references: IDs only, not names (#128)
+
+- **What**: design-tree now outputs `/* var:VariableID:9:11259 */` alongside CSS values for padding, gap, border-radius, colors, fonts
+- **Limitation**: Variable names (`--spacing-sm`) require Enterprise-only API (`GET /v1/files/:key/variables/local`). We can only access variable IDs from `boundVariables` on all plans.
+- **Decision**: Output IDs for now. Same ID = same token, so AI can still group values into CSS variables. Enterprise name resolution can be added later as opt-in flag.
+- **Also added**: overflow: hidden, opacity, min/max width/height, text style names — all from existing Figma data that design-tree was ignoring.
