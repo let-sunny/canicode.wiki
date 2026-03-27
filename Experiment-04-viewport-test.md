@@ -25,7 +25,7 @@ Figma에서 같은 디자인을 500px 뷰포트로 직접 캡처한 이미지.
 
 ### MCP good @500px — 92%
 
-auto-layout이 있으니 500px에서 잘 늘어남. 375px(94%)에서 -2%p만 하락.
+MCP도 고정값(w-[375px])으로 구현했기 때문에 실제로는 늘어나지 않음. 92%가 나온 건 375px 컨텐츠 주변의 여백이 Figma 캡처와 유사하기 때문.
 
 | 렌더 결과 | Pixel diff |
 |---|---|
@@ -33,7 +33,7 @@ auto-layout이 있으니 500px에서 잘 늘어남. 375px(94%)에서 -2%p만 하
 
 ### MCP bad-structure @500px — 75%
 
-auto-layout 없으니 500px에서 **깨짐**. 375px(98%)에서 **-23%p 폭락**.
+good과 마찬가지로 고정값 구현. 하지만 bad-structure는 absolute positioning이라 500px에서 겹치고 넘침.
 
 | 렌더 결과 | Pixel diff |
 |---|---|
