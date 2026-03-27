@@ -159,3 +159,11 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 - **Discussion**: Figma's own Simple Design System scores 59% (D grade). Should we adjust scoring to make it higher?
 - **Decision**: No. D grade is accurate — the design has 61 raw colors (no design tokens), which is genuinely improvable. If the reasons for a low score are valid, the score is correct. Don't adjust scoring to flatter well-known design systems.
+
+### Remove MCP support entirely
+
+- **Evidence**: MCP `get_metadata` returns 1 node (collapsed `<symbol/>`). CLI returns 291 nodes. Same design: CLI = D (59%), MCP = S (100%). MCP analysis is meaningless.
+- **Root cause**: MCP reinterprets Figma data rather than providing raw structure. Instance internals are collapsed, component trees are lost.
+- **Decision**: Remove all MCP support — server, adapters, parsers, bin entry, docs. MCP is not our target.
+- **What stays**: CLI (REST API) path only. canicode skill updated to use CLI instead of Figma MCP.
+- **Scope**: `src/mcp/`, `src/core/adapters/figma-mcp-adapter.ts`, `tailwind-parser.ts`, `design-data-parser.ts` (MCP parts), package.json mcp bin, docs references.
