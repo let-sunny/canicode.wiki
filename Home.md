@@ -2,6 +2,8 @@
 
 Measuring AI implementation quality of Figma designs through controlled experiments.
 
+**[Decision Log](Decision-Log)** — Every major decision with context and rationale
+
 ## Experiments
 
 | # | Title | Key Finding | Date |
