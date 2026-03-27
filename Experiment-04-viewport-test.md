@@ -17,7 +17,7 @@
 
 Figma에서 같은 디자인을 500px 뷰포트로 직접 캡처한 이미지.
 
-<img src="images/04-viewport-test/figma-500px-ground-truth.png" width="250" alt="Figma 500px 캡처" />
+![Figma 500px 캡처](images/04-viewport-test/figma-500px-ground-truth.png)
 
 ---
 
@@ -29,7 +29,7 @@ auto-layout이 있으니 500px에서 잘 늘어남. 375px(94%)에서 -2%p만 하
 
 | 렌더 결과 | Pixel diff |
 |---|---|
-| <img src="images/04-viewport-test/mcp-vite-good-500-code.png" width="250" /> | <img src="images/04-viewport-test/mcp-vite-good-500-diff.png" width="250" /> |
+| ![](images/04-viewport-test/mcp-vite-good-500-code.png) | ![](images/04-viewport-test/mcp-vite-good-500-diff.png) |
 
 ### MCP bad-structure @500px — 75%
 
@@ -37,7 +37,7 @@ auto-layout 없으니 500px에서 **깨짐**. 375px(98%)에서 **-23%p 폭락**.
 
 | 렌더 결과 | Pixel diff |
 |---|---|
-| <img src="images/04-viewport-test/mcp-bad-structure-500-code.png" width="250" /> | <img src="images/04-viewport-test/mcp-bad-structure-500-diff.png" width="250" /> |
+| ![](images/04-viewport-test/mcp-bad-structure-500-code.png) | ![](images/04-viewport-test/mcp-bad-structure-500-diff.png) |
 
 푸터 영역이 absolute positioning이라 500px에서 겹치고 넘침. 하단 전체가 빨간색.
 
@@ -47,7 +47,7 @@ design-tree로 AI가 생성한 HTML의 루트 `width: 375px`만 `width: 100%`로
 
 | 렌더 결과 | Pixel diff |
 |---|---|
-| <img src="images/04-viewport-test/dt-good-no375-500-code.png" width="250" /> | <img src="images/04-viewport-test/dt-good-no375-500-diff.png" width="250" /> |
+| ![](images/04-viewport-test/dt-good-no375-500-code.png) | ![](images/04-viewport-test/dt-good-no375-500-diff.png) |
 
 ---
 
@@ -69,13 +69,29 @@ design-tree로 AI가 생성한 HTML의 루트 `width: 375px`만 `width: 100%`로
 
 **auto-layout 없는 디자인은 특정 뷰포트에서만 작동하고, 다른 뷰포트에서 깨진다.**
 
-### 2. design-tree의 flex 구조가 자연스럽게 반응형
+### 2. MCP의 375px 하드코딩 문제
 
-design-tree → AI가 생성한 HTML은 내부가 전부 flex 기반. 루트의 375px 하드코딩만 빼면 500px에서 **95%** — MCP(92%)보다 높다.
+MCP 코드에는 `w-[375px]`이 루트뿐 아니라 Header, Page Product 등 **하위 요소에도 하드코딩**되어 있다. CSS 변수 `--sds-responsive-device-width`를 500px로 바꿔도 하드코딩된 `w-[375px]`은 안 바뀐다.
 
-이건 design-tree가 CSS flex 속성을 명시적으로 전달하기 때문. MCP는 Tailwind 클래스 + CSS 변수 조합이라 렌더링 환경에 따라 결과가 달라질 수 있다.
+| MCP 원본 @500px (92%) | MCP CSS변수만 변경 (91%) | MCP 375 전부 제거 (95%) |
+|---|---|---|
+| <img src="images/04-viewport-test/mcp-good-original-500-code.png" width="250" /> | <img src="images/04-viewport-test/mcp-good-cssvar-500-code.png" width="250" /> | <img src="images/04-viewport-test/mcp-good-all375removed-500-code.png" width="250" /> |
 
-### 3. 루트 width 하드코딩 문제
+원본과 CSS변수 변경은 **거의 차이 없음** — 안 늘어남. 375 전부 제거해야 버튼, 카드, 폼 필드가 500px에 맞게 확장.
+
+**MCP 코드는 CSS 변수만으로 반응형이 안 되고, 하위 요소의 하드코딩을 직접 수정해야 한다.**
+
+### 3. design-tree의 flex 구조는 자연스럽게 반응형
+
+design-tree → AI가 생성한 HTML은 내부가 전부 `width: 100%` + flex 기반. **루트 하나만** `width: 375px` → `width: 100%`로 바꾸면 500px에서 **95%**.
+
+design-tree는 CSS flex 속성을 명시적으로 전달하고 하위 요소에 고정 width를 넣지 않기 때문.
+
+| design-tree @500px (루트만 수정, 95%) |
+|---|
+| <img src="images/04-viewport-test/dt-good-no375-500-code.png" width="250" /> |
+
+### 4. 루트 width 하드코딩 문제
 
 design-tree에서 루트 노드가 `(COMPONENT, 375x3258)`로 크기를 명시하고, AI가 이걸 `width: 375px`로 변환. 이걸 제거하거나 `max-width`로 바꾸면 반응형이 자연스럽게 작동.
 
