@@ -149,3 +149,13 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 - **Concern**: "Did we remove calibration? Is it no longer valuable?"
 - **Answer**: No — calibration loop (`/calibrate-loop`) is still the primary calibration method. Ablation experiments are an additional validation layer. Both documented in SCORING.md.
+
+### MCP limitations documented, not fixed (#120 → #123)
+
+- **Decision**: Option D — accept the quality difference, document it
+- **Rationale**: MCP path depends on LLM for responsive, CLI/design-tree doesn't. We can't control MCP's behavior, so we document the limitation instead of trying to work around it.
+
+### Figma official DS scoring D grade — no artificial adjustment
+
+- **Discussion**: Figma's own Simple Design System scores 59% (D grade). Should we adjust scoring to make it higher?
+- **Decision**: No. D grade is accurate — the design has 61 raw colors (no design tokens), which is genuinely improvable. If the reasons for a low score are valid, the score is correct. Don't adjust scoring to flatter well-known design systems.
