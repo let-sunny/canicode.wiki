@@ -168,3 +168,9 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Decision**: Remove Figma MCP adapters and analysis path. Keep canicode-mcp server (REST API based).
 - **Remove**: `figma-mcp-adapter.ts`, `tailwind-parser.ts`, `design-data-parser.ts` (MCP parts), `designData`/`designContext` params from MCP server, Figma MCP references in docs/skill.
 - **Keep**: `src/mcp/server.ts` (canicode MCP server), `canicode-mcp` bin, REST API `input` param.
+### Prompt doesn't use component/token info (#127)
+
+- **Finding**: design-tree provides `[component: ...]` annotations but PROMPT.md doesn't instruct AI to create reusable structures from them. AI outputs flat HTML ignoring component boundaries.
+- **Correction**: Component annotations are not usable yet — only component descriptions would be actionable, and those are currently missing from most designs.
+- **Survey approach**: Ask AI "if component descriptions were available, would you have used them?" rather than assuming they're already useful.
+- **Decision**: Validate via #119 survey before changing prompt. Don't add instructions for features that aren't available yet.
