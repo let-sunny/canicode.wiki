@@ -1,0 +1,116 @@
+# Decision Log
+
+Every major decision with context and rationale. For when you ask "why did we do that?"
+
+---
+
+## 2026-03-26
+
+### Removed custom rules feature (PR #113, -1,465 lines)
+
+- **Before**: `--custom-rules` option for JSON-based custom analysis rules
+- **After**: Removed entirely. Only `--config` for score/severity overrides
+- **Rationale**: "If a check is worth having, it should be a built-in rule." Custom rules added complexity (diversity denominator issue) without clear value.
+
+### Adopted OAT ablation for calibration (#108)
+
+- **Evolution**: Token consumption signal → AI thinking tokens → Ablation delta
+- **Why ablation won**: It's an established methodology (OAT, Daniel 1973). Delta measurement cancels run-to-run variance. Direct attribution.
+- **Lesson**: Research existing methodologies before inventing new approaches.
+
+### Added Step 0 pilot before full experiment
+
+- **Before**: Run all 29 rules (~$225)
+- **After**: 3-rule pilot first (~$40) to validate signal stability
+- **Result**: Pilot proved ΔT is noise at small scale → saved $225 on invalid experiment
+- **Lesson**: Validate measurement methodology before scaling
+
+---
+
+## 2026-03-27
+
+### ΔT signal: dead at small scale, alive at large scale
+
+- **Pilot (50-100 nodes)**: ΔT noise (CV 40%+, direction unpredictable)
+- **Large (270+ nodes)**: ΔT +1,044 for structure (44x increase)
+- **Why**: Small designs → AI can guess layout. Large designs → layout inference is genuinely hard.
+- **Lesson**: Fixture scale fundamentally changes which signals are valid.
+
+### ΔV is the strongest signal (reversed from pilot)
+
+- **Pilot**: All -0.5% (useless)
+- **Large**: Structure -10%, token -4%, component -3%
+- **Lesson**: Pilot on specialty UI (Time Picker) gave misleading results.
+
+### Disabled unnecessary-node and prototype-link-in-design rules
+
+- **unnecessary-node**: False positives on icon SVG wrappers and intentional layout wrappers. User: "layout wrappers are good, not unnecessary."
+- **prototype-link-in-design**: REST API can't access prototype data (private beta). Always penalizes → unfair.
+- **Result**: Good fixture score 53% → 59%
+
+### Figma's official design system scores D (59%)
+
+- **Finding**: Figma's own Simple Design System gets D grade with canicode
+- **Decision**: Our scoring baseline is too harsh. Needs recalibration (#119).
+- **User**: "If the best design is D grade, our scoring is wrong."
+
+### design-tree > figma-raw — "information curation > information abundance"
+
+- **Data**: design-tree 94% vs figma-raw 79% (v2 with fair prompt)
+- **User hypothesis confirmed**: "design-tree curates info, AI works better with less noise"
+- **Why raw is worse**: Noisy JSON overwhelms AI. Image refs have no URLs → AI invents SVGs.
+- **Decision**: Never feed raw Figma JSON directly to AI (#118)
+
+### figma-raw re-experiment (v2) after unfair prompt discovery
+
+- **User caught it**: "figma-raw didn't miss key info — it couldn't hit 375px width. The right side is cropped."
+- **Fix**: Added "CRITICAL: root must be 375px" to prompt
+- **Result**: bad-structure 3% → 55% (prompt was partly at fault)
+- **Lesson**: When results seem extreme, check prompt fairness first
+
+### MCP direct render — don't convert React to HTML via AI
+
+- **Before**: MCP React+Tailwind → AI → HTML (82%)
+- **User**: "Why convert? Just build it with React."
+- **After**: Vite + React + Tailwind build → 94%
+- **Lesson**: Use tools as intended. MCP gives React code → render with React.
+
+### MCP blank page incident (87% was invalid)
+
+- CDN Babel couldn't parse TypeScript → blank white page
+- 87% similarity was white-on-white matching → meaningless
+- **Lesson**: Always visually inspect render images. Don't trust similarity numbers alone.
+
+### Viewport test: structure's true value is responsive
+
+- **User insight**: "Auto-layout is for responsive. Testing at same viewport won't show difference."
+- **User**: "Give 375px design, render at 500px"
+- **Result**: good 95% vs bad-structure 63% at 500px (-32%p gap)
+- **Before this test**: bad-structure scored HIGHER than good at 375px (98% vs 94%)
+
+### MCP is hardcoded — responsive requires LLM
+
+- **Discovery**: MCP code has `w-[375px]` hardcoded in root AND child elements
+- CSS variable `--sds-responsive-device-width` exists but child hardcodes override it
+- CSS var change: 91% (no visual difference from 92% original)
+- All 375 removed: 95% (actually stretches)
+- **User conclusion**: "MCP outputs fixed values. Making it responsive requires LLM post-processing. MCP depends on LLM."
+
+### design-tree root-only fix = responsive
+
+- **Finding**: design-tree HTML internals are all `width: 100%` + flex
+- Root `width: 375px` → `width: 100%` = only change needed → 95% at 500px
+- **User conclusion**: "design-tree can be responsive without LLM. It distinguishes fixed-width cards from flexible areas."
+
+### Project direction pivot (#121)
+
+- **Before**: "Can AI implement this design pixel-perfectly?"
+- **After**: "Help teams implement Figma designs exactly as designed, with zero unnecessary AI token cost."
+- **Key differentiator**: design-tree enables responsive without AI dependency. MCP requires LLM for responsive.
+- **Scoring direction**: pixel accuracy + responsive readiness + token cost
+
+### design-tree trade-offs (honest assessment)
+
+**Advantages**: Quality control, responsive without LLM, token efficient, noise-free
+**Disadvantages**: REST API dependency (needs FIGMA_TOKEN), transformation logic maintenance, asset placeholders only, limited variant info
+**Core trade-off**: Quality control (design-tree) vs Convenience (MCP)
