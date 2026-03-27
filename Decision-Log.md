@@ -136,3 +136,16 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **#108** (ablation signals): All 4 experiments done. Conclusions absorbed into #121 (direction).
 - **#117** (input comparison): Results in wiki Experiment 03. design-tree wins.
 - **#115** (fixture design): Large fixtures completed. Small fixtures unnecessary — pilot showed small-scale results mislead.
+
+### Disabled unnecessary-node and prototype-link-in-design (applied to main)
+
+- **Previous**: Both rules enabled, included in experiment branch only
+- **Now**: Disabled in rule-config.ts on main
+- **unnecessary-node**: False positives on icon SVG wrappers and intentional layout wrappers. Icons and images shouldn't be penalized. Layout wrappers are intentional design choices.
+- **prototype-link-in-design**: REST API can't access prototype interaction data (private beta). Rule always penalizes regardless of actual prototype state.
+- **Result**: Figma official DS score improved 53% → 59%
+
+### Restored calibration loop docs in SCORING.md
+
+- **Concern**: "Did we remove calibration? Is it no longer valuable?"
+- **Answer**: No — calibration loop (`/calibrate-loop`) is still the primary calibration method. Ablation experiments are an additional validation layer. Both documented in SCORING.md.
