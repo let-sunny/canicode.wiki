@@ -114,3 +114,25 @@ Every major decision with context and rationale. For when you ask "why did we do
 **Advantages**: Quality control, responsive without LLM, token efficient, noise-free
 **Disadvantages**: REST API dependency (needs FIGMA_TOKEN), transformation logic maintenance, asset placeholders only, limited variant info
 **Core trade-off**: Quality control (design-tree) vs Convenience (MCP)
+
+---
+
+## 2026-03-27 (Issue cleanup)
+
+### Closed #118 — implement already uses design-tree only
+
+- **Issue claimed**: `canicode implement` outputs raw JSON alongside design-tree
+- **Reality**: Code review showed implement outputs `design-tree.txt` + `analysis.json` + assets + `PROMPT.md`. No raw fixture JSON.
+- **Decision**: Closed as already implemented. No code change needed.
+
+### Closed #97 — Figma plugin JSON copy feature cancelled
+
+- **Before**: Planned feature to copy analysis JSON from Figma plugin
+- **After**: Cancelled
+- **Rationale**: Experiment #117 proved raw JSON (79%) << design-tree (94%). Exporting raw JSON from plugin is counterproductive. Users should use CLI (`canicode implement` or `canicode analyze`) instead.
+
+### Closed #108, #117, #115 — experiments completed
+
+- **#108** (ablation signals): All 4 experiments done. Conclusions absorbed into #121 (direction).
+- **#117** (input comparison): Results in wiki Experiment 03. design-tree wins.
+- **#115** (fixture design): Large fixtures completed. Small fixtures unnecessary — pilot showed small-scale results mislead.
