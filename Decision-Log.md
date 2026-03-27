@@ -246,3 +246,9 @@ Every major decision with context and rationale. For when you ask "why did we do
 **Key insight from dry-run**: pixel similarity alone is insufficient — component-references showed ΔV=0% but code quality (class reuse, output size) likely differs significantly. Multi-metric measurement is essential.
 
 **Lesson**: Don't test things that are trivially obvious. "Does removing all colors change pixels?" is not a useful experiment. Test whether the *organization/hints* (variables, styles, components, naming) improve AI output quality.
+
+### Opus vs Sonnet for design-to-code implementation
+
+- **Finding**: Subagent dry-run (Opus) produces near pixel-perfect HTML. API script (Sonnet) produces noticeably lower quality — layout misalignment, incorrect sizing.
+- **Same prompt, same design-tree** — only the model differs.
+- **Decision**: Keep Sonnet for ablation experiments despite lower quality. Cost difference is ~5x. Ablation measures *relative* ΔV between conditions, so absolute quality matters less. As long as the same model is used for baseline and stripped, the delta is valid.
