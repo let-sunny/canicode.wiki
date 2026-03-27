@@ -51,9 +51,7 @@ Simple Design System (Community) — Figma 공식 디자인 시스템의 상품 
 
 ### figma-mcp → Vite build → 직접 렌더
 
-MCP가 React+Tailwind 코드를 주니까, **React+Tailwind로 빌드해서 렌더하는 게 올바른 사용법**이다. AI 변환은 불필요한 단계를 추가한 것.
-
-Vite + React + Tailwind 빌드 환경을 세팅하고 MCP 코드를 그대로 빌드 + 렌더했다.
+MCP가 React+Tailwind 코드를 주니까, **React+Tailwind로 빌드해서 렌더하는 게 올바른 사용법**이다. Vite + React + Tailwind 빌드 환경을 세팅하고 MCP 코드를 그대로 빌드 + 렌더했다.
 
 | Vite 빌드 렌더 결과 | Pixel diff |
 |---|---|
