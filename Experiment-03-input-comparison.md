@@ -49,14 +49,6 @@ Simple Design System (Community) — Figma 공식 디자인 시스템의 상품 
 |---|---|
 | ![](images/03-input-comparison/figma-raw-code.png) | ![](images/03-input-comparison/figma-raw-diff.png) |
 
-### figma-mcp → AI → HTML (82%)
-
-이미 코드(React+Tailwind)지만 HTML 변환 단계가 추가.
-
-| AI 생성 코드 | Pixel diff |
-|---|---|
-| ![](images/03-input-comparison/mcp-ai-code.png) | ![](images/03-input-comparison/mcp-ai-diff.png) |
-
 ### figma-mcp → Vite build → 직접 렌더
 
 MCP가 React+Tailwind 코드를 주니까, **React+Tailwind로 빌드해서 렌더하는 게 올바른 사용법**이다. AI 변환은 불필요한 단계를 추가한 것.
@@ -75,7 +67,6 @@ Vite + React + Tailwind 빌드 환경을 세팅하고 MCP 코드를 그대로 �
 |---|---|---|---|---|---|
 | **figma-mcp** (Vite build) | **0** | **0** | **0** | **94%** | **$0** |
 | **design-tree** (AI) | 11,000 | 24 | 17,397 | **94%** | ~$0.30 |
-| figma-mcp (AI 변환) | 21,265 | 289 | 13,270 | 82% | ~$0.50 |
 | figma-raw (AI) | 58,898 | 615 | 10,944 | 78% | ~$0.80 |
 
 ---
@@ -137,7 +128,7 @@ bad-structure에서 가장 극적: MCP 98% vs design-tree 84% vs raw 3%.
 |---|---|
 | **H1**: design-tree 최고 (정제 효과) | **✅ 확인** — 5× 적은 input, 16%p 높은 similarity |
 | **H2**: figma-raw 최고 (정보 풍부) | **❌ 기각** — 노이즈 > 정보량 |
-| **H3**: figma-mcp 최고 (이미 코드) | **❌ 기각** — 12%p 열세 (AI 변환 시) |
+| **H3**: figma-mcp 최고 (이미 코드) | **✅ Vite 직접 빌드 시 94-98%** — 단, AI 변환 불필요 |
 
 ---
 
