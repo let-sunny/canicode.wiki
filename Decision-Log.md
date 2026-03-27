@@ -6,13 +6,13 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 ## 2026-03-26
 
-### Removed custom rules feature (PR #113, -1,465 lines)
+### Removed custom rules feature (PR [#113](https://github.com/let-sunny/canicode/pull/113), -1,465 lines)
 
 - **Before**: `--custom-rules` option for JSON-based custom analysis rules
 - **After**: Removed entirely. Only `--config` for score/severity overrides
 - **Rationale**: "If a check is worth having, it should be a built-in rule." Custom rules added complexity (diversity denominator issue) without clear value.
 
-### Adopted OAT ablation for calibration (#108)
+### Adopted OAT ablation for calibration ([#108](https://github.com/let-sunny/canicode/issues/108))
 
 - **Evolution**: Token consumption signal → AI thinking tokens → Ablation delta
 - **Why ablation won**: It's an established methodology (OAT, Daniel 1973). Delta measurement cancels run-to-run variance. Direct attribution.
@@ -51,7 +51,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 ### Figma's official design system scores D (59%)
 
 - **Finding**: Figma's own Simple Design System gets D grade with canicode
-- **Decision**: Our scoring baseline is too harsh. Needs recalibration (#119).
+- **Decision**: Our scoring baseline is too harsh. Needs recalibration ([#119](https://github.com/let-sunny/canicode/issues/119)).
 - **User**: "If the best design is D grade, our scoring is wrong."
 
 ### design-tree > figma-raw — "information curation > information abundance"
@@ -59,7 +59,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Data**: design-tree 94% vs figma-raw 79% (v2 with fair prompt)
 - **User hypothesis confirmed**: "design-tree curates info, AI works better with less noise"
 - **Why raw is worse**: Noisy JSON overwhelms AI. Image refs have no URLs → AI invents SVGs.
-- **Decision**: Never feed raw Figma JSON directly to AI (#118)
+- **Decision**: Never feed raw Figma JSON directly to AI ([#118](https://github.com/let-sunny/canicode/issues/118))
 
 ### figma-raw re-experiment (v2) after unfair prompt discovery
 
@@ -102,7 +102,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 - Root `width: 375px` → `width: 100%` = only change needed → 95% at 500px
 - **User conclusion**: "design-tree can be responsive without LLM. It distinguishes fixed-width cards from flexible areas."
 
-### Project direction pivot (#121)
+### Project direction pivot ([#121](https://github.com/let-sunny/canicode/issues/121))
 
 - **Before**: "Can AI implement this design pixel-perfectly?"
 - **After**: "Help teams implement Figma designs exactly as designed, with zero unnecessary AI token cost."
@@ -119,21 +119,21 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 ## 2026-03-27 (Issue cleanup)
 
-### Closed #118 — implement already uses design-tree only
+### Closed [#118](https://github.com/let-sunny/canicode/issues/118) — implement already uses design-tree only
 
 - **Issue claimed**: `canicode implement` outputs raw JSON alongside design-tree
 - **Reality**: Code review showed implement outputs `design-tree.txt` + `analysis.json` + assets + `PROMPT.md`. No raw fixture JSON.
 - **Decision**: Closed as already implemented. No code change needed.
 
-### Closed #97 — Figma plugin JSON copy feature cancelled
+### Closed [#97](https://github.com/let-sunny/canicode/issues/97) — Figma plugin JSON copy feature cancelled
 
 - **Before**: Planned feature to copy analysis JSON from Figma plugin
 - **After**: Cancelled
-- **Rationale**: Experiment #117 proved raw JSON (79%) << design-tree (94%). Exporting raw JSON from plugin is counterproductive. Users should use CLI (`canicode implement` or `canicode analyze`) instead.
+- **Rationale**: Experiment [#117](https://github.com/let-sunny/canicode/issues/117) proved raw JSON (79%) << design-tree (94%). Exporting raw JSON from plugin is counterproductive. Users should use CLI (`canicode implement` or `canicode analyze`) instead.
 
-### Closed #108, #117, #115 — experiments completed
+### Closed [#108](https://github.com/let-sunny/canicode/issues/108), [#117](https://github.com/let-sunny/canicode/issues/117), [#115](https://github.com/let-sunny/canicode/issues/115) — experiments completed
 
-- **#108** (ablation signals): All 4 experiments done. Conclusions absorbed into #121 (direction).
+- **#108** (ablation signals): All 4 experiments done. Conclusions absorbed into [#121](https://github.com/let-sunny/canicode/issues/121) (direction).
 - **#117** (input comparison): Results in wiki Experiment 03. design-tree wins.
 - **#115** (fixture design): Large fixtures completed. Small fixtures unnecessary — pilot showed small-scale results mislead.
 
@@ -150,7 +150,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Concern**: "Did we remove calibration? Is it no longer valuable?"
 - **Answer**: No — calibration loop (`/calibrate-loop`) is still the primary calibration method. Ablation experiments are an additional validation layer. Both documented in SCORING.md.
 
-### MCP limitations documented, not fixed (#120 → #123)
+### MCP limitations documented, not fixed ([#120](https://github.com/let-sunny/canicode/issues/120) → [#123](https://github.com/let-sunny/canicode/issues/123))
 
 - **Decision**: Option D — accept the quality difference, document it
 - **Rationale**: MCP path depends on LLM for responsive, CLI/design-tree doesn't. We can't control MCP's behavior, so we document the limitation instead of trying to work around it.
@@ -168,16 +168,51 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Decision**: Remove Figma MCP adapters and analysis path. Keep canicode-mcp server (REST API based).
 - **Remove**: `figma-mcp-adapter.ts`, `tailwind-parser.ts`, `design-data-parser.ts` (MCP parts), `designData`/`designContext` params from MCP server, Figma MCP references in docs/skill.
 - **Keep**: `src/mcp/server.ts` (canicode MCP server), `canicode-mcp` bin, REST API `input` param.
-### Prompt doesn't use component/token info (#127)
+### Prompt doesn't use component/token info ([#127](https://github.com/let-sunny/canicode/issues/127))
 
 - **Finding**: design-tree provides `[component: ...]` annotations and color values, but PROMPT.md doesn't instruct AI to create reusable structures or CSS variables from them. AI outputs flat HTML with duplicated inline styles.
-- **Decision**: Add component/token usage instructions to PROMPT.md FIRST, then validate via #119 survey whether it actually helped.
+- **Decision**: Add component/token usage instructions to PROMPT.md FIRST, then validate via [#119](https://github.com/let-sunny/canicode/issues/119) survey whether it actually helped.
 - **Sequence**: Improve prompt → run survey → "helped" = keep / "didn't help" = revert.
 - **Note**: Component descriptions are missing from most designs, so survey should ask "if descriptions were available, would you have used them?".
 
-### Design-tree variable references: IDs only, not names (#128)
+### Design-tree variable references: IDs only, not names ([#128](https://github.com/let-sunny/canicode/issues/128))
 
 - **What**: design-tree now outputs `/* var:VariableID:9:11259 */` alongside CSS values for padding, gap, border-radius, colors, fonts
 - **Limitation**: Variable names (`--spacing-sm`) require Enterprise-only API (`GET /v1/files/:key/variables/local`). We can only access variable IDs from `boundVariables` on all plans.
 - **Decision**: Output IDs for now. Same ID = same token, so AI can still group values into CSS variables. Enterprise name resolution can be added later as opt-in flag.
 - **Also added**: overflow: hidden, opacity, min/max width/height, text style names — all from existing Figma data that design-tree was ignoring.
+
+### Figma REST API CAN access hover/interaction data (PR [#136](https://github.com/let-sunny/canicode/pull/136))
+
+- **Previous assumption**: "REST API doesn't expose hover/transition CSS" (stated in [#119](https://github.com/let-sunny/canicode/issues/119) comments)
+- **Actual finding**: `interactions` field already exists in node data with `ON_HOVER → CHANGE_TO destinationId`. Fetching destinationId via `getFileNodes` returns the hover variant's complete visual data (fills, strokes, etc.)
+- **Verified**: desktop-product-detail has 7 nodes with interaction data, 5 hover destinations resolved successfully
+- **Decision**: Added `resolveInteractionDestinations()` to component-resolver, design-tree now outputs `[hover]:` blocks with style diffs
+- **Lesson**: "It can't be done" assumptions must be verified with actual API calls. This wasn't a plan/tier issue — nobody had checked.
+
+### Score calibration methodology: Survey → Targeted Ablation ([#130](https://github.com/let-sunny/canicode/issues/130))
+
+- **Before**: Post-implementation survey — ask AI "which of 12 information types helped you?" via self-report (confidence_with/without, counterfactual). Cost ~$5.
+- **After**: Targeted ablation — strip each information type from design-tree, re-implement, measure pixel accuracy delta via visual-compare. Cost ~$19.50.
+
+**Why the switch**: Academic research shows LLM self-report is fundamentally unreliable for input contribution assessment. Key findings:
+
+| Bias | Impact on survey | Severity | Source |
+|---|---|---|---|
+| Self-serving attribution | AI overvalues inputs it actually used, undervalues ignored inputs. GPT-4 prefers own output 87.76% of the time | CRITICAL | [LLM Evaluators Recognize and Favor Their Own Generations](https://arxiv.org/html/2404.13076v1) (NeurIPS 2024) |
+| Counterfactual reasoning weakness | "What if this info was missing?" questions have 25-40% accuracy drop | HIGH | [On the Eligibility of LLMs for Counterfactual Reasoning](https://arxiv.org/html/2505.11839v1) |
+| Post-hoc rationalization | Plausible explanations ≠ actual decision process. Self-explanations don't reliably reflect model internals | HIGH | [Evaluating Reliability of Self-Explanations in LLMs](https://arxiv.org/html/2407.14487) |
+| Overconfidence (Dunning-Kruger) | Confidence scores poorly calibrated with actual accuracy. One model: ECE 0.726, accuracy 23.3% | MEDIUM | [The Dunning-Kruger Effect in LLMs](https://arxiv.org/html/2603.09985) |
+| Anchoring bias | Initial info disproportionately influences judgment. CoT and reflection do NOT mitigate | MEDIUM | [Anchoring Bias in LLMs: An Experimental Study](https://arxiv.org/html/2412.06593v1) |
+| Sycophancy | Agrees with question framing. Root cause: RLHF reward hacking | MEDIUM | [Sycophancy in LLMs: Causes and Mitigations](https://arxiv.org/html/2411.15287v1) |
+
+**Comprehensive survey**: [A Survey on LLM-as-a-Judge](https://arxiv.org/abs/2411.15594) (2024)
+
+**Ablation design**:
+- 12 information types × 3 fixtures = 36 implementations + 3 baselines = 39 API calls
+- Each type stripped from design-tree text → re-implement → `visual-compare` → ΔV = baseline - stripped
+- `coverage` (% of nodes using each info type) computed programmatically, not by AI
+- `importance = ΔV × coverage`
+- Decision thresholds: ΔV < 1% = remove candidate, 1-5% = suggestion, 5-15% = risk, ≥15% = blocking
+
+**Lesson**: When the measurement subject (AI) is also the measurement instrument (self-report), results are inherently biased. Use objective measurement (ablation + visual-compare) whenever possible.
