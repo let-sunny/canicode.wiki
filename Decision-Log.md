@@ -216,3 +216,33 @@ Every major decision with context and rationale. For when you ask "why did we do
 - Decision thresholds: ΔV < 1% = remove candidate, 1-5% = suggestion, 5-15% = risk, ≥15% = blocking
 
 **Lesson**: When the measurement subject (AI) is also the measurement instrument (self-report), results are inherently biased. Use objective measurement (ablation + visual-compare) whenever possible.
+
+### Ablation experiment redesign (PR [#147](https://github.com/let-sunny/canicode/pull/147))
+
+- **Before**: 12 strip types, pixel similarity only, single-fixture dry-run showed most types at ΔV ≈ 0%
+- **After**: 6 experiment types + 2 condition experiments, multi-metric measurement
+
+**Pruned types (trivially obvious)**: color-values, typography, shadows-effects, overflow-text-behavior — removing raw data obviously breaks pixels. These test "does data exist" not "does AI infer correctly."
+
+**Pruned types (no-op)**: position-stacking, component-descriptions — design-tree doesn't emit these.
+
+**Split**: `design-token-references` → `variable-references` (/* var:... */) + `style-references` (/* text-style:... */). Variables and text styles serve different purposes and should be measured separately.
+
+**Experiment types (6 strip + 2 condition)**:
+
+| # | Type | What it tests | Key metric |
+|---|---|---|---|
+| 1 | layout-direction-spacing | Can AI infer layout without flex/gap? | pixel, output tokens |
+| 2 | size-constraints | Does responsive sizing matter? | pixel (at 1920px viewport) |
+| 3 | component-references | Does component hint improve code reuse? | code size, CSS classes, output tokens |
+| 4 | node-names-hierarchy | Does meaningful naming help AI? | output tokens, CSS class names |
+| 5 | variable-references | Does variable hint improve tokenization? | CSS variable count |
+| 6 | style-references | Does text-style hint improve reuse? | CSS class count |
+| 7 | size-constraints (condition) | 1200px design → 1920px render | pixel |
+| 8 | hover-interaction (condition) | "implement hover" + [hover]: data presence | pixel, code |
+
+**Metrics (all recorded)**: pixel similarity, input/output tokens, HTML size (bytes/lines), CSS class count, CSS variable count
+
+**Key insight from dry-run**: pixel similarity alone is insufficient — component-references showed ΔV=0% but code quality (class reuse, output size) likely differs significantly. Multi-metric measurement is essential.
+
+**Lesson**: Don't test things that are trivially obvious. "Does removing all colors change pixels?" is not a useful experiment. Test whether the *organization/hints* (variables, styles, components, naming) improve AI output quality.
