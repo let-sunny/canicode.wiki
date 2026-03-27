@@ -180,6 +180,60 @@ MCP를 쓸 수 없는 환경(CI/CD, 오프라인, REST API only)에서 **design-
 
 ---
 
+## 재실험: figma-raw v2 (375px 지시 추가)
+
+### 배경
+
+실험 결과를 검토하면서 figma-raw의 렌더 이미지를 확인한 결과, **375px 모바일 크기를 맞추지 못하고 더 넓게 그려서 오른쪽이 잘린 것**을 발견. v1의 낮은 similarity는 "정보를 못 읽어서"가 아니라 **"뷰포트 크기를 못 맞춰서"**일 수 있었다.
+
+→ 프롬프트에 `CRITICAL: The root element MUST be exactly 375px wide` 추가 후 재실험.
+
+### v1 vs v2 프롬프트 차이
+
+| | v1 | v2 |
+|---|---|---|
+| 375px 지시 | 없음 | "CRITICAL: root must be 375px wide, overflow: hidden" |
+| 노드 생략 방지 | 없음 | "Convert ALL nodes. Do not skip any sections" |
+| stop_reason 캡처 | 없음 | 추가 (output 잘림 확인) |
+
+### 결과
+
+| Fixture | raw v1 | raw v2 (375px) | 변화 | design-tree |
+|---|---|---|---|---|
+| good | 78% | **79%** | +1%p | 94% |
+| bad-structure | 3% | **55%** | **+52%p** | 84% |
+| bad-token | 69% | **78%** | +9%p | 90% |
+| bad-component | 66% | **77%** | +11%p | 91% |
+| bad-naming | 78% | **79%** | +1%p | 94% |
+| bad-behavior | 80% | **79%** | -1%p | 94% |
+| all-bad | 73% | **63%** | -10%p | 84% |
+
+모든 stop_reason = `end_turn` → **output 잘림 없음 확인**.
+
+### 발견
+
+1. **v1의 극단적 결과(bad-structure 3%)는 프롬프트 불공정 문제였다** — 375px 지시 추가로 55%까지 회복. v1 실험은 "raw JSON이 나쁘다"가 아니라 "프롬프트가 불공정했다"는 요소가 섞여 있었음.
+
+2. **그래도 design-tree가 여전히 우위** — 375px 맞춰도 평균 ~15%p gap. 이건 프롬프트 문제가 아니라 raw JSON의 노이즈 문제가 맞음.
+
+3. **이미지 자체 생성 문제** — raw JSON에는 `imageRef: "abc123"`만 있고 실제 URL이 없어서, AI가 자체적으로 SVG 아이콘이나 placeholder를 만들어 넣음. design-tree는 `[IMAGE]`로 "여기는 placeholder"라고 명시하니까 이 문제가 없음.
+
+4. **all-bad 오히려 하락** (73%→63%) — "375px로 맞춰라 + overflow hidden"이라는 제약이 이미 구조가 엉망인 디자인에서 오히려 레이아웃을 더 꼬이게 만든 것일 수 있음.
+
+### 수정된 결론
+
+v1에서 "design-tree가 raw보다 26%p 높다"고 했는데, **공정한 비교(v2)에서는 ~15%p 차이**. 여전히 design-tree가 우위지만 차이가 절반으로 줄었다. 핵심 원인은:
+- 뷰포트 크기 못 맞춤 → 프롬프트로 해결 가능 (v2)
+- 이미지 자체 생성 → design-tree의 `[IMAGE]` 마커가 해결
+- 노이즈 속 핵심 정보 추출 어려움 → design-tree의 근본 장점
+
+### 데이터
+
+- v1 데이터: `../figma-raw-all--2026-03-27/results.json`
+- v2 데이터: `../figma-raw-v2--2026-03-27/results.json`
+
+---
+
 ## 참조
 
 - design-tree 데이터: `../experiment-large--2026-03-27/results.json`
