@@ -167,3 +167,9 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Decision**: Remove all MCP support — server, adapters, parsers, bin entry, docs. MCP is not our target.
 - **What stays**: CLI (REST API) path only. canicode skill updated to use CLI instead of Figma MCP.
 - **Scope**: `src/mcp/`, `src/core/adapters/figma-mcp-adapter.ts`, `tailwind-parser.ts`, `design-data-parser.ts` (MCP parts), package.json mcp bin, docs references.
+
+### Clarification: Remove Figma MCP analysis, NOT canicode MCP server (#124)
+
+- **Remove**: Figma MCP data (get_metadata XML, get_design_context code) as analysis input
+- **Keep**: canicode-mcp server — still serves analyze/list-rules/visual-compare tools via REST API `input` param
+- **User's intent**: "Figma MCP를 분석하는 걸 하지말자" — not "MCP 서비스 자체를 멈추자"
