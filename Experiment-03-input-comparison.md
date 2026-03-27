@@ -25,7 +25,7 @@
 
 ## Figma 원본 디자인
 
-![](images/03-input-comparison/figma-original.png)
+<img src="images/03-input-comparison/figma-original.png" width="250" />
 
 Simple Design System (Community) — Figma 공식 디자인 시스템의 상품 상세 페이지. 291 nodes.
 
@@ -39,7 +39,7 @@ Simple Design System (Community) — Figma 공식 디자인 시스템의 상품 
 
 | AI 생성 코드 | Pixel diff |
 |---|---|
-| ![](images/03-input-comparison/design-tree-code.png) | ![](images/03-input-comparison/design-tree-diff.png) |
+| <img src="images/03-input-comparison/design-tree-code.png" width="250" /> | <img src="images/03-input-comparison/design-tree-diff.png" width="250" /> |
 
 ### figma-raw → AI → HTML (78%)
 
@@ -47,7 +47,7 @@ Simple Design System (Community) — Figma 공식 디자인 시스템의 상품 
 
 | AI 생성 코드 | Pixel diff |
 |---|---|
-| ![](images/03-input-comparison/figma-raw-code.png) | ![](images/03-input-comparison/figma-raw-diff.png) |
+| <img src="images/03-input-comparison/figma-raw-code.png" width="250" /> | <img src="images/03-input-comparison/figma-raw-diff.png" width="250" /> |
 
 ### figma-mcp → Vite build → 직접 렌더
 
@@ -55,7 +55,7 @@ MCP가 React+Tailwind 코드를 주니까, **React+Tailwind로 빌드해서 렌�
 
 | Vite 빌드 렌더 결과 | Pixel diff |
 |---|---|
-| ![](images/03-input-comparison/mcp-vite-code.png) | ![](images/03-input-comparison/mcp-vite-diff.png) |
+| <img src="images/03-input-comparison/mcp-vite-code.png" width="250" /> | <img src="images/03-input-comparison/mcp-vite-diff.png" width="250" /> |
 
 ---
 
@@ -77,7 +77,7 @@ MCP가 React+Tailwind 코드를 주니까, **React+Tailwind로 빌드해서 렌�
 |---|---|---|
 | | bad-structure를 어느 정도 구현 | 완전히 망가짐 |
 
-![figma-raw로 bad-structure를 구현한 결과 — 3% similarity](images/03-input-comparison/figma-raw-bad-structure-code.png)
+<img src="images/03-input-comparison/figma-raw-bad-structure-code.png" width="250" alt="figma-raw로 bad-structure를 구현한 결과 — 3% similarity" />
 
 **design-tree는 인덴테이션과 구조로 레이아웃 힌트를 제공**하지만, raw JSON은 500개 필드 속에서 "layoutMode가 없다"는 걸 파악하는 게 불가능하다.
 
@@ -89,11 +89,11 @@ Figma MCP 코드를 Vite로 빌드 + 직접 렌더한 결과. AI 변환 없이 F
 
 | good (94%) | bad-structure (98%) | bad-token (94%) |
 |---|---|---|
-| ![](images/03-input-comparison/mcp-vite-good-code.png) | ![](images/03-input-comparison/mcp-vite-bad-structure-code.png) | ![](images/03-input-comparison/mcp-vite-bad-token-code.png) |
+| <img src="images/03-input-comparison/mcp-vite-good-code.png" width="250" /> | <img src="images/03-input-comparison/mcp-vite-bad-structure-code.png" width="250" /> | <img src="images/03-input-comparison/mcp-vite-bad-token-code.png" width="250" /> |
 
 | bad-component (94%) | bad-naming (94%) | bad-behavior (94%) |
 |---|---|---|
-| ![](images/03-input-comparison/mcp-vite-bad-component-code.png) | ![](images/03-input-comparison/mcp-vite-bad-naming-code.png) | ![](images/03-input-comparison/mcp-vite-bad-behavior-code.png) |
+| <img src="images/03-input-comparison/mcp-vite-bad-component-code.png" width="250" /> | <img src="images/03-input-comparison/mcp-vite-bad-naming-code.png" width="250" /> | <img src="images/03-input-comparison/mcp-vite-bad-behavior-code.png" width="250" /> |
 
 디자인 품질(good/bad)에 관계없이 **94-98%로 일관**. Figma가 자기 디자인을 코드로 만들기 때문.
 

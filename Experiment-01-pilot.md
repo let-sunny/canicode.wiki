@@ -45,7 +45,7 @@ Fixture: Material3 Time Picker (50-100 nodes)
 
 | | Figma 원본 | AI 생성 코드 | Pixel diff |
 |---|---|---|---|
-| | ![](images/01-pilot/baseline-figma.png) | ![](images/01-pilot/baseline-code.png) | ![](images/01-pilot/baseline-diff.png) |
+| | <img src="images/01-pilot/baseline-figma.png" width="250" /> | <img src="images/01-pilot/baseline-code.png" width="250" /> | <img src="images/01-pilot/baseline-diff.png" width="250" /> |
 | similarity | — | 99% (rep-1), 98% (rep-2) | — |
 
 ### 수치 데이터

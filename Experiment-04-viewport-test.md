@@ -17,7 +17,7 @@
 
 Figma에서 같은 디자인을 500px 뷰포트로 직접 캡처한 이미지.
 
-![Figma 500px 캡처](images/04-viewport-test/figma-500px-ground-truth.png)
+<img src="images/04-viewport-test/figma-500px-ground-truth.png" width="250" alt="Figma 500px 캡처" />
 
 ---
 
@@ -29,7 +29,7 @@ auto-layout이 있으니 500px에서 잘 늘어남. 375px(94%)에서 -2%p만 하
 
 | 렌더 결과 | Pixel diff |
 |---|---|
-| ![](images/04-viewport-test/mcp-vite-good-500-code.png) | ![](images/04-viewport-test/mcp-vite-good-500-diff.png) |
+| <img src="images/04-viewport-test/mcp-vite-good-500-code.png" width="250" /> | <img src="images/04-viewport-test/mcp-vite-good-500-diff.png" width="250" /> |
 
 ### MCP bad-structure @500px — 75%
 
@@ -37,7 +37,7 @@ auto-layout 없으니 500px에서 **깨짐**. 375px(98%)에서 **-23%p 폭락**.
 
 | 렌더 결과 | Pixel diff |
 |---|---|
-| ![](images/04-viewport-test/mcp-bad-structure-500-code.png) | ![](images/04-viewport-test/mcp-bad-structure-500-diff.png) |
+| <img src="images/04-viewport-test/mcp-bad-structure-500-code.png" width="250" /> | <img src="images/04-viewport-test/mcp-bad-structure-500-diff.png" width="250" /> |
 
 푸터 영역이 absolute positioning이라 500px에서 겹치고 넘침. 하단 전체가 빨간색.
 
@@ -47,7 +47,7 @@ design-tree로 AI가 생성한 HTML의 루트 `width: 375px`만 `width: 100%`로
 
 | 렌더 결과 | Pixel diff |
 |---|---|
-| ![](images/04-viewport-test/dt-good-no375-500-code.png) | ![](images/04-viewport-test/dt-good-no375-500-diff.png) |
+| <img src="images/04-viewport-test/dt-good-no375-500-code.png" width="250" /> | <img src="images/04-viewport-test/dt-good-no375-500-diff.png" width="250" /> |
 
 ---
 

@@ -35,7 +35,7 @@ Figma의 공식 Simple Design System(Community)에서 하나의 페이지를 "go
 
 | Figma 원본 | AI 생성 코드 | Pixel diff |
 |---|---|---|
-| ![](images/02-ablation-large/good-figma.png) | ![](images/02-ablation-large/good-code.png) | ![](images/02-ablation-large/good-diff.png) |
+| <img src="images/02-ablation-large/good-figma.png" width="250" /> | <img src="images/02-ablation-large/good-code.png" width="250" /> | <img src="images/02-ablation-large/good-diff.png" width="250" /> |
 
 ### Bad-structure — 84% similarity (ΔV = -10%)
 
@@ -43,7 +43,7 @@ auto-layout을 제거하니 레이아웃이 무너졌다.
 
 | Figma 원본 | AI 생성 코드 | Pixel diff |
 |---|---|---|
-| ![](images/02-ablation-large/bad-structure-figma.png) | ![](images/02-ablation-large/bad-structure-code.png) | ![](images/02-ablation-large/bad-structure-diff.png) |
+| <img src="images/02-ablation-large/bad-structure-figma.png" width="250" /> | <img src="images/02-ablation-large/bad-structure-code.png" width="250" /> | <img src="images/02-ablation-large/bad-structure-diff.png" width="250" /> |
 
 ### Bad-token — 90% similarity (ΔV = -4%)
 
@@ -51,13 +51,13 @@ auto-layout을 제거하니 레이아웃이 무너졌다.
 
 | Figma 원본 | AI 생성 코드 | Pixel diff |
 |---|---|---|
-| ![](images/02-ablation-large/bad-token-figma.png) | ![](images/02-ablation-large/bad-token-code.png) | ![](images/02-ablation-large/bad-token-diff.png) |
+| <img src="images/02-ablation-large/bad-token-figma.png" width="250" /> | <img src="images/02-ablation-large/bad-token-code.png" width="250" /> | <img src="images/02-ablation-large/bad-token-diff.png" width="250" /> |
 
 ### Bad-component — 91% similarity (ΔV = -3%)
 
 | Figma 원본 | AI 생성 코드 | Pixel diff |
 |---|---|---|
-| ![](images/02-ablation-large/bad-component-figma.png) | ![](images/02-ablation-large/bad-component-code.png) | ![](images/02-ablation-large/bad-component-diff.png) |
+| <img src="images/02-ablation-large/bad-component-figma.png" width="250" /> | <img src="images/02-ablation-large/bad-component-code.png" width="250" /> | <img src="images/02-ablation-large/bad-component-diff.png" width="250" /> |
 
 ### All-bad — 84% similarity (ΔV = -10%)
 
@@ -65,7 +65,7 @@ auto-layout을 제거하니 레이아웃이 무너졌다.
 
 | Figma 원본 | AI 생성 코드 | Pixel diff |
 |---|---|---|
-| ![](images/02-ablation-large/all-bad-figma.png) | ![](images/02-ablation-large/all-bad-code.png) | ![](images/02-ablation-large/all-bad-diff.png) |
+| <img src="images/02-ablation-large/all-bad-figma.png" width="250" /> | <img src="images/02-ablation-large/all-bad-code.png" width="250" /> | <img src="images/02-ablation-large/all-bad-diff.png" width="250" /> |
 
 ---
 
