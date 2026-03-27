@@ -1,26 +1,33 @@
 # canicode Experiment Lab
 
-Figma 디자인의 AI 구현 품질을 측정하는 실험 기록.
+Measuring AI implementation quality of Figma designs through controlled experiments.
 
 ## Experiments
 
-| # | 제목 | 핵심 발견 | 날짜 |
+| # | Title | Key Finding | Date |
 |---|---|---|---|
-| [01](Experiment-01-pilot) | Ablation Pilot | ΔT는 noise, ΔO가 시그널 (소규모 한정) | 2026-03-26 |
-| [02](Experiment-02-ablation-large) | 대규모 Ablation | Pilot 결론 뒤집힘. Structure가 압도적. ΔV가 최강 시그널 | 2026-03-27 |
-| [03](Experiment-03-input-comparison) | 입력 방식 비교 | design-tree >> raw JSON. MCP 직접 렌더 = 94% | 2026-03-27 |
-| [04](Experiment-04-viewport-test) | 뷰포트 변경 | 반응형에서 structure의 진짜 가치. bad-structure -23%p 폭락 | 2026-03-27 |
+| [01](Experiment-01-pilot) | Ablation Pilot | ΔT is noise, ΔO is the signal (small fixture only) | 2026-03-26 |
+| [02](Experiment-02-ablation-large) | Large-scale Ablation | Pilot conclusions reversed. Structure is dominant. ΔV is strongest signal | 2026-03-27 |
+| [03](Experiment-03-input-comparison) | Input Method Comparison | design-tree >> raw JSON. MCP direct render = 94% | 2026-03-27 |
+| [04](Experiment-04-viewport-test) | Viewport Test | Responsive reveals structure's true value. bad-structure drops -23%p at 500px | 2026-03-27 |
 
 ## Key Numbers
 
-- **design-tree @500px**: 95% (375px 제거 후 flex 자연 확장)
-- **MCP Vite @500px**: 92% (good), 75% (bad-structure)
-- **auto-layout 없으면**: 375px 98% → 500px 75% (-23%p 폭락)
-- **Structure만 반응형에 영향**: token, component, naming은 뷰포트 무관
+- **design-tree @500px**: 95% similarity (root width fix only, flex expands naturally)
+- **MCP Vite @500px**: 92% (good, hardcoded widths), 75% (bad-structure)
+- **MCP requires LLM post-processing for responsive** — hardcoded `w-[375px]` in child elements
+- **design-tree is inherently responsive** — root width removal is the only change needed
+- **Structure (auto-layout) is the only category that affects responsive** — token, component, naming are viewport-independent
+
+## Project Direction
+
+> Help teams implement designer-provided Figma designs exactly as designed, with zero unnecessary AI token cost.
+
+See [#121](https://github.com/let-sunny/canicode/issues/121) for full direction statement.
 
 ## Methodology
 
-[OAT (One-at-a-Time) Sensitivity Analysis](https://en.wikipedia.org/wiki/Sensitivity_analysis)
+[OAT (One-at-a-Time) Sensitivity Analysis](https://en.wikipedia.org/wiki/Sensitivity_analysis) — remove one design property at a time and measure the impact on AI implementation quality.
 
 ## Related Issues
 
@@ -30,3 +37,4 @@ Figma 디자인의 AI 구현 품질을 측정하는 실험 기록.
 - [#118](https://github.com/let-sunny/canicode/issues/118) — design-tree only for implement
 - [#119](https://github.com/let-sunny/canicode/issues/119) — Category weight adjustment
 - [#120](https://github.com/let-sunny/canicode/issues/120) — MCP get_metadata limitation
+- [#121](https://github.com/let-sunny/canicode/issues/121) — Project direction update
