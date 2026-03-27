@@ -160,16 +160,11 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Discussion**: Figma's own Simple Design System scores 59% (D grade). Should we adjust scoring to make it higher?
 - **Decision**: No. D grade is accurate — the design has 61 raw colors (no design tokens), which is genuinely improvable. If the reasons for a low score are valid, the score is correct. Don't adjust scoring to flatter well-known design systems.
 
-### Remove MCP support entirely
+### Remove Figma MCP as analysis input (NOT canicode MCP server)
 
-- **Evidence**: MCP `get_metadata` returns 1 node (collapsed `<symbol/>`). CLI returns 291 nodes. Same design: CLI = D (59%), MCP = S (100%). MCP analysis is meaningless.
-- **Root cause**: MCP reinterprets Figma data rather than providing raw structure. Instance internals are collapsed, component trees are lost.
-- **Decision**: Remove all MCP support — server, adapters, parsers, bin entry, docs. MCP is not our target.
-- **What stays**: CLI (REST API) path only. canicode skill updated to use CLI instead of Figma MCP.
-- **Scope**: `src/mcp/`, `src/core/adapters/figma-mcp-adapter.ts`, `tailwind-parser.ts`, `design-data-parser.ts` (MCP parts), package.json mcp bin, docs references.
-
-### Clarification: Remove Figma MCP analysis, NOT canicode MCP server (#124)
-
-- **Remove**: Figma MCP data (get_metadata XML, get_design_context code) as analysis input
-- **Keep**: canicode-mcp server — still serves analyze/list-rules/visual-compare tools via REST API `input` param
-- **User's intent**: "Figma MCP를 분석하는 걸 하지말자" — not "MCP 서비스 자체를 멈추자"
+- **Evidence**: MCP `get_metadata` returns 1 node (collapsed `<symbol/>`). CLI returns 291 nodes. Same design: CLI = D (59%), MCP = S (100%). Figma MCP analysis is meaningless.
+- **Root cause**: Figma MCP reinterprets data rather than providing raw structure. Instance internals are collapsed.
+- **Misunderstanding caught by user**: AI initially proposed removing the entire canicode MCP server. User corrected: "I said stop analyzing Figma MCP data, not stop serving canicode as MCP."
+- **Decision**: Remove Figma MCP adapters and analysis path. Keep canicode-mcp server (REST API based).
+- **Remove**: `figma-mcp-adapter.ts`, `tailwind-parser.ts`, `design-data-parser.ts` (MCP parts), `designData`/`designContext` params from MCP server, Figma MCP references in docs/skill.
+- **Keep**: `src/mcp/server.ts` (canicode MCP server), `canicode-mcp` bin, REST API `input` param.
