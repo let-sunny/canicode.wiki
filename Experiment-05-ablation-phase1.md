@@ -81,14 +81,93 @@ Design-tree에서 특정 정보 유형을 제거(strip)한 뒤 AI에게 HTML 구
 | Size-constraints (3 fixtures × 2) | 6 | ~$1.90 |
 | Hover-interaction (3 fixtures × 2) | 6 | ~$1.90 |
 | **조건 실험 소계** | **15** | **~$4.77** |
-| Strip 실험 (5 types × 3 fixtures) | 15 | ~$4.80 (예상) |
-| **총 예상** | **30** | **~$9.57** |
+| Strip 실험 (5 types × 3 fixtures) | 15 | $4.82 |
+| **총 실제** | **30** | **$10.55** |
 
-## Next: Strip Experiments
+## Strip Experiment Results
 
-남은 strip 실험 5개:
-1. layout-direction-spacing
-2. component-references
-3. node-names-hierarchy
-4. variable-references
-5. style-references
+### Per-fixture data
+
+#### desktop-product-detail
+
+| Type | Sim | Input | Output | Total | HTML | Classes | Vars | Cost |
+|---|---|---|---|---|---|---|---|---|
+| **baseline** | **98%** | 27,891 | 18,731 | 46,622 | 52,425B | 24 | 16 | $0.365 |
+| layout-direction-spacing | 89% | 22,931 | 14,988 | 37,919 | 38,389B | 21 | 16 | $0.294 |
+| component-references | 99% | 25,249 | 20,438 | 45,687 | 56,185B | 11 | 16 | $0.382 |
+| node-names-hierarchy | 98% | 28,144 | 20,168 | 48,312 | 56,197B | 31 | 29 | $0.387 |
+| variable-references | 98% | 25,437 | 20,460 | 45,897 | 56,669B | 27 | 16 | $0.383 |
+| style-references | 98% | 27,316 | 19,956 | 47,272 | 55,022B | 22 | 16 | $0.381 |
+
+#### desktop-landing-page
+
+| Type | Sim | Input | Output | Total | HTML | Classes | Vars | Cost |
+|---|---|---|---|---|---|---|---|---|
+| **baseline** | **99%** | 22,076 | 14,403 | 36,479 | 38,420B | 18 | 14 | $0.282 |
+| layout-direction-spacing | 93% | 18,130 | 12,828 | 30,958 | 32,759B | 20 | 14 | $0.247 |
+| component-references | 99% | 19,549 | 15,997 | 35,546 | 43,376B | 9 | 22 | $0.299 |
+| node-names-hierarchy | 98% | 22,055 | 14,606 | 36,661 | 39,215B | 16 | 14 | $0.285 |
+| variable-references | 98% | 20,132 | 15,206 | 35,338 | 40,458B | 20 | 14 | $0.288 |
+| style-references | 99% | 21,594 | 15,201 | 36,795 | 39,677B | 11 | 14 | $0.293 |
+
+#### desktop-ai-chat
+
+| Type | Sim | Input | Output | Total | HTML | Classes | Vars | Cost |
+|---|---|---|---|---|---|---|---|---|
+| **baseline** | **91%** | 23,305 | 16,445 | 39,750 | 43,346B | 23 | 21 | $0.317 |
+| layout-direction-spacing | 96% | 19,371 | 13,950 | 33,321 | 34,183B | 14 | 17 | $0.267 |
+| component-references | 97% | 21,544 | 16,839 | 38,383 | 43,841B | 8 | 16 | $0.317 |
+| node-names-hierarchy | 97% | 23,052 | 17,346 | 40,398 | 45,309B | 8 | 15 | $0.329 |
+| variable-references | 96% | 21,407 | 17,137 | 38,544 | 44,512B | 19 | 16 | $0.321 |
+| style-references | 96% | 22,863 | 18,547 | 41,410 | 47,914B | 18 | 16 | $0.347 |
+
+※ ai-chat baseline 91%: 채팅 UI 특성상 배경색과 코드 영역 색상이 우연히 같아서 pixel comparison에 노이즈 발생.
+
+### Average delta (baseline 대비)
+
+| Type | ΔSim | ΔInput | ΔOutput | ΔHTML | ΔClasses | ΔVars |
+|---|---|---|---|---|---|---|
+| **layout-direction-spacing** | **+3.3%** | -4,277 | -2,604 | -9,620B | -3 | -1 |
+| component-references | -2.3% | -2,477 | +1,232 | +3,070B | **-12** | +1 |
+| node-names-hierarchy | -1.7% | +0 | +847 | +2,177B | -3 | +2 |
+| variable-references | -1.3% | -2,099 | +1,075 | +2,483B | 0 | -2 |
+| style-references | -1.7% | -1,060 | +1,375 | +2,807B | **-5** | -2 |
+
+### Key findings
+
+**layout-direction-spacing** — pixel accuracy에 직접 영향:
+- ΔV = +3.3% (유일하게 pixel이 깨짐)
+- input/output/HTML 모두 줄어듦 — flex/gap/padding 정보가 없으니 AI가 짧게 만듦
+- 반응형(1920px)에서는 ΔV = +7%로 더 크게 영향
+
+**component-references** — pixel 동일, 코드 품질 차이:
+- ΔV = -2.3% (노이즈, 오히려 미세하게 좋음)
+- **CSS 클래스 -12개** — 컴포넌트 힌트 없으면 공유 클래스를 못 만들고 중복 코드 생성
+- output +1,232 tokens, HTML +3,070B — 중복으로 인한 코드 팽창
+
+**variable-references** — pixel 동일, 입력 효율:
+- input -2,099 tokens — `/* var:... */` 주석이 빠져서 줄어듦
+- output +1,075, HTML +2,483B — 변수 힌트 없이 raw 값 반복
+
+**style-references** — pixel 동일, 코드 구조 차이:
+- CSS 클래스 -5개 — 텍스트 스타일 공유 클래스를 못 만듦
+- output +1,375, HTML +2,807B
+
+**node-names-hierarchy** — pixel 동일, 미미한 차이:
+- output +847, HTML +2,177B
+- CSS vars +2 — 이름 없이 AI가 자체 명명
+
+**공통 패턴**: layout 외 4개 타입은 정보 제거 시 output/HTML이 증가. thinking tokens 증가가 아니라 **중복 코드 생성**이 원인 (HTML 크기 증가와 output 증가가 비례).
+
+## Summary
+
+| 정보 유형 | Pixel 영향 | 코드 효율 영향 | 반응형 영향 | 카테고리 |
+|---|---|---|---|---|
+| layout-direction-spacing | ✅ +3.3% (1200px), +7% (1920px) | 코드 줄어듦 | ✅ 크게 영향 | **추론 가능 — 핵심** |
+| size-constraints | ❌ 동일 뷰포트 0% | - | ✅ +7% (1920px) | **추론 가능 — 반응형 전용** |
+| component-references | ❌ | ✅ 클래스 -12, 코드 +3KB | - | **추론 가능 — 코드 품질** |
+| style-references | ❌ | ✅ 클래스 -5, 코드 +2.8KB | - | **추론 가능 — 코드 품질** |
+| variable-references | ❌ | 미미 (input 절감) | - | **추론 가능 — 입력 효율** |
+| node-names-hierarchy | ❌ | 미미 | - | **추론 가능 — 미미** |
+| hover-interaction | ❌ | 구현 안 함 (0 rules) | - | **구현 불가** |
+| color/typography/overflow | ❌ | trivially obvious | - | **구현 불가** |
