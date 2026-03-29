@@ -19,6 +19,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Opus vs Sonnet](#opus-vs-sonnet-for-design-to-code-implementation-1) | Opus = pixel-perfect, Sonnet for ablation (relative ΔV) | 03-29 |
 | [REST API CAN access hover data](#figma-rest-api-can-access-hoverinteraction-data-pr-136) | "Can't be done" assumption was wrong — nobody had checked | 03-27 |
 | [Variable references: IDs only](#design-tree-variable-references-ids-only-not-names-128) | Names need Enterprise API; IDs still enable CSS variable grouping | 03-27 |
+| [Subagent vs API](#subagent-vs-api-when-to-use-which-182) | 서브에이전트=토큰 측정 가능 but temperature 불가, API=재현성+배치 | 03-29 |
 | [Figma DS scores D — no adjustment](#figma-official-ds-scoring-d-grade--no-artificial-adjustment) | If score reasons are valid, don't flatter famous designs | 03-27 |
 
 ---
@@ -416,3 +417,26 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 - **Finding**: Subagent dry-run (Opus) produces near pixel-perfect HTML. API script (Sonnet) produces noticeably lower quality — layout misalignment, incorrect sizing.
 - **Same prompt, same design-tree** — only the model differs.
 - **Decision**: Keep Sonnet for ablation experiments despite lower quality. Cost difference is ~5x. Ablation measures *relative* ΔV between conditions, so absolute quality matters less. As long as the same model is used for baseline and stripped, the delta is valid.
+
+## Subagent vs API: when to use which (#182)
+
+**Discovery**: Claude Code 서브에이전트는 `total_tokens`, `tool_uses`, `duration_ms`를 usage metadata로 리포트함. 캘리브레이션에서 토큰 측정을 위해 API를 쓸 필요 없음.
+
+**서브에이전트 한계 (verified)**:
+- `temperature` 파라미터 없음 — Agent tool, frontmatter, Agent SDK 모두 미지원 ([Agent SDK #464](https://github.com/anthropics/claude-agent-sdk-python/issues/464))
+- 비결정적 출력 — 같은 입력이어도 매번 다른 결과 가능
+- 모델 비용 — Opus급 (Sonnet 대비 ~5x)
+
+**결론: 용도별 분리**
+
+| 용도 | 방식 | 이유 |
+|------|------|------|
+| **캘리브레이션 Converter** | 서브에이전트 | 1회 실행, 토큰 측정 가능, 판단력 필요 (Opus) |
+| **Ablation 실험** | API 직접 호출 | temperature=0 재현성, 39회+ 배치, Sonnet으로 비용 절감 |
+| **Critic/Arbitrator** | 서브에이전트 | 판단 품질이 최우선, 결정론적 결과 불필요 |
+| **Evidence 수집/필터** | CLI 코드 | 결정론적이어야 함, LLM 불필요 |
+
+**캘리브레이션 conversion.json에 기록되는 메트릭**:
+- `similarity`, `responsiveDelta` — pixel 정확도 + responsive 검증
+- `htmlBytes`, `cssClassCount`, `cssVariableCount` — 코드 품질/복잡도
+- `converterTokens`, `converterToolUses`, `converterDurationMs` — AI 비용 (서브에이전트 usage에서 직접 측정)
