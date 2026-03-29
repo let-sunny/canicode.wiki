@@ -1,5 +1,26 @@
 Every major decision with context and rationale. For when you ask "why did we do that?"
 
+# Summary
+
+| Decision | Key takeaway | Date |
+|---|---|---|
+| [Project direction pivot](#project-direction-pivot-121) | "Help teams implement exactly as designed, zero unnecessary token cost" | 03-27 |
+| [design-tree > figma-raw](#design-tree--figma-raw--information-curation--information-abundance) | 94% vs 79% — curation beats abundance | 03-27 |
+| [Remove Figma MCP as analysis input](#remove-figma-mcp-as-analysis-input-not-canicode-mcp-server) | MCP returns 1 node vs CLI 291 — MCP analysis meaningless | 03-27 |
+| [Unify report UI](#unify-report-ui--single-source-template-functions-164) | 3 independent UIs → single template functions | 03-29 |
+| [OAT ablation for calibration](#adopted-oat-ablation-for-calibration-108) | Established methodology, cancels run-to-run variance | 03-26 |
+| [Survey → Targeted Ablation](#score-calibration-methodology-survey--targeted-ablation-130) | LLM self-report unreliable — use objective measurement | 03-27 |
+| [Ablation redesign](#ablation-experiment-redesign-pr-147) | 12→6 strip types, multi-metric, prune trivial tests | 03-27 |
+| [ΔV is the strongest signal](#v-is-the-strongest-signal-reversed-from-pilot) | Structure -10%, token -4%, component -3% | 03-27 |
+| [Viewport test: structure = responsive](#viewport-test-structures-true-value-is-responsive) | good 95% vs bad-structure 63% at 500px | 03-27 |
+| [Rule condition review — 17 rules](#rule-condition-review--17-rules-finalized-pr-163) | 8 rules changed, default-name merged into non-semantic-name | 03-29 |
+| [Interaction detection pipeline](#interaction-detection-pipeline-naming--state--prototype-pr-154-158-162) | naming → state → prototype, cross-platform standard names | 03-29 |
+| [Extract deterministic logic from prompts](#extract-deterministic-logic-from-orchestrator-prompts-into-cli-144-145) | "What here can be code?" — conditional branching → code | 03-29 |
+| [Opus vs Sonnet](#opus-vs-sonnet-for-design-to-code-implementation-1) | Opus = pixel-perfect, Sonnet for ablation (relative ΔV) | 03-29 |
+| [REST API CAN access hover data](#figma-rest-api-can-access-hoverinteraction-data-pr-136) | "Can't be done" assumption was wrong — nobody had checked | 03-27 |
+| [Variable references: IDs only](#design-tree-variable-references-ids-only-not-names-128) | Names need Enterprise API; IDs still enable CSS variable grouping | 03-27 |
+| [Figma DS scores D — no adjustment](#figma-official-ds-scoring-d-grade--no-artificial-adjustment) | If score reasons are valid, don't flatter famous designs | 03-27 |
+
 ---
 
 # 2026-03-26
@@ -361,8 +382,6 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 - **missing-prototype disabled**: `interactionDestinations` data is missing from all fixtures (#139 rebuild pending). Without data, the rule always fires → every interactive component gets penalized unfairly.
 - **Blocked**: Re-enable after fixture rebuild (#139) provides real interaction data for validation.
 - **Lesson**: Don't change scoring mechanics when the underlying data isn't available to validate the change.
-
-## Opus vs Sonnet for design-to-code implementation
 
 ## Extract deterministic logic from orchestrator prompts into CLI (#144, #145)
 
