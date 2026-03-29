@@ -5,17 +5,18 @@ canicode scores designs on a 0-100% scale across 6 categories:
 
 The score reflects **how well AI can implement this design** — combining pixel accuracy, responsive readiness, and implementation efficiency.
 
-Empirical validation (ablation experiments, 270+ node fixtures):
+Empirical validation (ablation experiments, 270+ node fixtures, mapped to current categories):
 
-| Category | Impact on pixel accuracy | Impact on responsive | Empirical rank |
+| Category | Weight | Ablation finding | Empirical rank |
 |---|---|---|---|
-| **structure** | -10%p when missing | -32%p at different viewport | **#1 — dominant** |
-| **token** | -4%p when missing | none | #2 |
-| **component** | -3%p when missing | none | #3 |
-| **naming** | 0%p | none | #4 (affects token cost) |
-| **behavior** | 0%p | not measurable with static analysis | #5 |
+| **responsive-critical** | 3.0 | ΔV -32%p at different viewport (structure strip) | **#1 — dominant** |
+| **pixel-critical** | 2.5 | ΔV -10%p when auto-layout stripped | **#2** |
+| **code-quality** | 1.0 | ΔV ≈ 0%, but CSS classes -8~15% (component strip) | #3 |
+| **token-management** | 1.0 | ΔV -4%p when tokens stripped | #4 |
+| **interaction** | 0.5 | Not measurable with static strip experiments | #5 |
+| **minor** | 0.3 | ΔV < 2% (naming strip) | #6 |
 
-See [experiment results](https://github.com/let-sunny/canicode/wiki) for full data.
+Weights from `CATEGORY_WEIGHT` in `scoring.ts`. See [experiments](https://github.com/let-sunny/canicode/wiki) for full data.
 
 # How Scores Are Calculated
 
@@ -74,7 +75,18 @@ Minimum score is **5%**. Any Figma file with visible nodes provides some structu
 
 # Category Weights
 
-Category weights are set empirically from ablation data (see `CATEGORY_WEIGHT` in `rule-config.ts`). Structure-related categories are weighted higher based on their measured impact on pixel accuracy.
+Weights are set empirically from ablation data (`CATEGORY_WEIGHT` in `scoring.ts`):
+
+| Category | Weight |
+|---|---|
+| responsive-critical | 3.0 |
+| pixel-critical | 2.5 |
+| code-quality | 1.0 |
+| token-management | 1.0 |
+| interaction | 0.5 |
+| minor | 0.3 |
+
+Structure-related categories (pixel-critical, responsive-critical) are weighted highest based on measured impact on pixel accuracy.
 
 # Calibration
 
@@ -111,7 +123,7 @@ Individual rule scores can be overridden via `--config`:
 {
   "rules": {
     "no-auto-layout": { "score": -15, "severity": "blocking" },
-    "raw-color": { "enabled": false }
+    "raw-value": { "enabled": false }
   }
 }
 ```
