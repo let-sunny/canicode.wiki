@@ -120,4 +120,4 @@ Individual rule scores can be overridden via `--config`:
 canicode analyze ./my-design --config ./my-config.json
 ```
 
-See the [config override reference](https://github.com/let-sunny/canicode/blob/main/docs/REFERENCE.md) for full options.
+See the [customization guide](https://github.com/let-sunny/canicode/blob/main/docs/CUSTOMIZATION.md) for full options.
