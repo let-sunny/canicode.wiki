@@ -5,6 +5,7 @@ Measuring AI implementation quality of Figma designs through controlled experime
 **[Scoring Model](Scoring-Model)** — How scores are calculated, severity levels, grade thresholds
 **[Calibration](Calibration)** — Pipeline structure, agents, debate highlights, fixture analysis
 **[Delta-driven Pipeline](Delta-driven-Pipeline)** — How calibration + rule discovery close the feedback loop
+**[Calibration 01](Calibration-01-baseline)** — First full calibration: 10/24 fixtures, responsive comparison, avg 93.7% similarity
 
 # Experiments
 
