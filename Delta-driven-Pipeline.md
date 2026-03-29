@@ -5,7 +5,7 @@ Two automated pipelines continuously improve canicode's analysis accuracy by mea
 ```
  Ablation experiments (one-time)
    Establish category weights + baseline signals
-         ���
+         ↓
  Calibration loop (per fixture)          Rule Discovery (on demand)
    Validate existing rule scores    ←→   Create new rules from gaps
    data/calibration-evidence.json        data/discovery-evidence.json
