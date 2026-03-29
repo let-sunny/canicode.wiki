@@ -3,6 +3,7 @@
 Measuring AI implementation quality of Figma designs through controlled experiments.
 
 **[Decision Log](Decision-Log)** — Every major decision with context and rationale
+**[Rule Reference](Rule-Reference)** — Complete detection conditions, subTypes, and exemptions for all 17 rules
 
 ## Experiments
 

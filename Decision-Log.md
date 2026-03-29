@@ -292,6 +292,23 @@ Three-stage pipeline designed to maximize interaction state detection reliabilit
 - StatefulComponent (button/link/tab/input/toggle) vs Overlay/Carousel — different classifications. Stateful components have CSS states; overlays/carousels are behavior triggers.
 - Interaction category is the only "should exist but doesn't" detection — all other categories flag "shouldn't exist but does." Bonus scoring under consideration ([#144](https://github.com/let-sunny/canicode/issues/144)).
 
+### Rule condition review — 17 rules finalized (PR [#163](https://github.com/let-sunny/canicode/pull/163))
+
+Reviewed all rules one by one, documenting detection conditions, exemptions, and subTypes. Key changes:
+
+| Rule | Change | Rationale |
+|---|---|---|
+| `non-layout-container` | Section: removed children check | Section in UI tree is always wrong use, regardless of children |
+| `fixed-size-in-auto-layout` | Removed 48px threshold | Content-based (`isVisualOnlyNode`) is more accurate than size-based |
+| `missing-size-constraint` | Added wrap/grid subTypes, removed over-generous exemptions | Wrap/grid contexts NEED size constraints (ablation: ΔV +46%). Removed: 200px, sibling-FILL, TEXT, grid, wrap exemptions |
+| `missing-component` | minRepetitions 3→2 | 2 identical frames should already be a component |
+| `detached-instance` | `includes()` → word boundary regex, exact case | "Card" shouldn't match "Discard". Case mismatches handled by naming rules |
+| `raw-value` | opacity 1.0 no longer flagged | 100% opacity is default, not a raw value problem |
+| `irregular-spacing` | gridBase 4→2 | Design systems vary widely — 2px base is more universal |
+| `default-name` + `non-semantic-name` | Merged into `non-semantic-name` | Same core issue: "name has no semantic meaning" |
+
+Full rule reference: [Rule Reference](Rule-Reference)
+
 ### Opus vs Sonnet for design-to-code implementation
 
 - **Finding**: Subagent dry-run (Opus) produces near pixel-perfect HTML. API script (Sonnet) produces noticeably lower quality — layout misalignment, incorrect sizing.
