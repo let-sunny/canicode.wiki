@@ -47,7 +47,7 @@ Each triggered rule contributes its absolute `score` value (from `rule-config.ts
 
 ```
 category_score = density * 0.7 + diversity * 0.3
-overall_score  = weighted average of all 6 category scores (CATEGORY_WEIGHT in rule-config.ts)
+overall_score  = weighted average of all 6 category scores (CATEGORY_WEIGHT in scoring.ts)
 ```
 
 # Severity Levels

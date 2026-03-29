@@ -170,14 +170,9 @@ Final Score = (Density × 0.7) + (Diversity × 0.3)
 - **Density (70%)** — How many issues per node? A file with 100 issues across 10 nodes is worse than 100 issues across 1000 nodes.
 - **Diversity (30%)** — How many different rule types are violated? Failing 5 different rules is worse than failing the same rule 5 times.
 
-## Severity Weights
+## Density Weighting
 
-| Severity | Weight | Rationale |
-|----------|--------|-----------|
-| Blocking | 3x | Cannot implement correctly without fixing. Direct impact on code output. |
-| Risk | 2x | Implementable but will break or cost more later. |
-| Missing Info | 1x | Developer must guess, but can still produce working code. |
-| Suggestion | 0.5x | Nice to have, minimal conversion impact. |
+Density now uses per-rule `calculatedScore` (absolute value of `score × depthWeight`) from the rule engine, not flat severity weights. This means `no-auto-layout` (score: -10, depthWeight: 1.5) contributes 15 to density at root, while `non-semantic-name` (score: -1) contributes 1. Calibration loop score adjustments flow directly through to user-facing scores.
 
 ---
 
@@ -271,7 +266,7 @@ Real excerpts from calibration debates across 5 fixtures and 7+ rounds.
 **Round 4 — Stabilized at -4 (risk):**
 > Arbitrator: "Confirmed at -4. Cross-fixture evidence consistently shows depth adds verbosity but rarely blocks conversion."
 
-## raw-color: -10 → -2 (over 3 rounds)
+## raw-color: -10 → -2 (over 3 rounds) — *now merged into `raw-value` (score: -3)*
 
 **Round 1 — Runner proposed -10 → -2:**
 > Converter: "raw-color flagged on 4 nodes with `visible: false` fills — these are Figma ghost layers. Actual impact: easy."

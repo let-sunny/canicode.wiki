@@ -13,7 +13,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Ablation redesign](#ablation-experiment-redesign-pr-147) | 12→6 strip types, multi-metric, prune trivial tests | 03-27 |
 | [ΔV is the strongest signal](#v-is-the-strongest-signal-reversed-from-pilot) | Structure -10%, token -4%, component -3% | 03-27 |
 | [Viewport test: structure = responsive](#viewport-test-structures-true-value-is-responsive) | good 95% vs bad-structure 63% at 500px | 03-27 |
-| [Rule condition review — 17 rules](#rule-condition-review--17-rules-finalized-pr-163) | 8 rules changed, default-name merged into non-semantic-name | 03-29 |
+| [Rule condition review — 16 rules](#rule-condition-review--16-rules-finalized-pr-163) | 8 rules changed, default-name merged into non-semantic-name | 03-29 |
 | [Interaction detection pipeline](#interaction-detection-pipeline-naming--state--prototype-pr-154-158-162) | naming → state → prototype, cross-platform standard names | 03-29 |
 | [Extract deterministic logic from prompts](#extract-deterministic-logic-from-orchestrator-prompts-into-cli-144-145) | "What here can be code?" — conditional branching → code | 03-29 |
 | [Opus vs Sonnet](#opus-vs-sonnet-for-design-to-code-implementation-1) | Opus = pixel-perfect, Sonnet for ablation (relative ΔV) | 03-29 |
@@ -159,7 +159,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 ## Disabled unnecessary-node and prototype-link-in-design (applied to main)
 
 - **Previous**: Both rules enabled, included in experiment branch only
-- **Now**: Disabled in rule-config.ts on main
+- **Now**: Both rules fully removed from codebase. `prototype-link-in-design` was later superseded by `missing-prototype` (separate rule with proper interaction detection).
 - **unnecessary-node**: False positives on icon SVG wrappers and intentional layout wrappers. Icons and images shouldn't be penalized. Layout wrappers are intentional design choices.
 - **prototype-link-in-design**: REST API can't access prototype interaction data (private beta). Rule always penalizes regardless of actual prototype state.
 - **Result**: Figma official DS score improved 53% → 59%
@@ -311,7 +311,7 @@ Three-stage pipeline designed to maximize interaction state detection reliabilit
 - StatefulComponent (button/link/tab/input/toggle) vs Overlay/Carousel — different classifications. Stateful components have CSS states; overlays/carousels are behavior triggers.
 - Interaction category is the only "should exist but doesn't" detection — all other categories flag "shouldn't exist but does." Bonus scoring under consideration ([#144](https://github.com/let-sunny/canicode/issues/144)).
 
-## Rule condition review — 17 rules finalized (PR [#163](https://github.com/let-sunny/canicode/pull/163))
+## Rule condition review — 16 rules finalized (PR [#163](https://github.com/let-sunny/canicode/pull/163))
 
 Reviewed all rules one by one, documenting detection conditions, exemptions, and subTypes. Key changes:
 

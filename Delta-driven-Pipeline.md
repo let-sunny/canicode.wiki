@@ -75,7 +75,7 @@ Both pipelines rest on ablation experiments ([01](Experiment-01-pilot)–[05b](E
 - **Responsive signal**: structure is the only category affecting viewport changes
 - **Fixture requirements**: 270+ nodes needed for reliable signals
 
-These findings are baked into `CATEGORY_WEIGHT` in `rule-config.ts` and inform how both pipelines interpret results.
+These findings are baked into `CATEGORY_WEIGHT` in `scoring.ts` and inform how both pipelines interpret results.
 
 # Related
 

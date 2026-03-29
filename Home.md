@@ -1,7 +1,7 @@
 Measuring AI implementation quality of Figma designs through controlled experiments.
 
 **[Decision Log](Decision-Log)** — Every major decision with context and rationale
-**[Rule Reference](Rule-Reference)** — Complete detection conditions, subTypes, and exemptions for all 17 rules
+**[Rule Reference](Rule-Reference)** — Complete detection conditions, subTypes, and exemptions for all 16 rules
 **[Scoring Model](Scoring-Model)** — How scores are calculated, severity levels, grade thresholds
 **[Calibration](Calibration)** — Pipeline structure, agents, debate highlights, fixture analysis
 **[Delta-driven Pipeline](Delta-driven-Pipeline)** — How calibration + rule discovery close the feedback loop
