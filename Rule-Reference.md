@@ -1,243 +1,166 @@
-Complete reference for all 17 analysis rules. Each rule includes detection conditions, subTypes, exemptions, and rationale.
+Complete reference for all 16 analysis rules — auto-generated from rule-config.ts + rule registry.
 
-> **Maintenance**: This page must be updated manually when rules change. `scripts/sync-rule-docs.ts` only syncs the rule table in `docs/CUSTOMIZATION.md` — it does NOT update this wiki page. After any rule change, verify this page matches the current codebase.
+> **This page is auto-generated** by `scripts/sync-rule-docs.ts`. Do not edit manually — changes will be overwritten.
 
 ---
 
 # Pixel Critical
 
-Rules that directly affect pixel accuracy. Ablation experiment: ΔV ≥ 5%.
-
 ## `no-auto-layout` (score: -10, blocking)
 
-**Detects**: Container nodes (FRAME/GROUP/COMPONENT/INSTANCE) without auto-layout.
+**Why:** Without Auto Layout, AI must guess positioning from absolute coordinates instead of reading explicit layout rules
 
-**SubTypes**:
-| SubType | Condition |
-|---|---|
-| `overlapping` | 2+ visible children with overlapping bounds |
-| `nested` | 2+ nested containers without layout |
-| `basic` | FRAME without auto-layout (with direction hint) |
+**Impact:** Generated code uses hardcoded positions that break on any content or screen size change
 
-**Exemptions**: Children are all visual leaf types (icon wrapper).
-
-**Rationale**: Without auto-layout, AI must guess positioning from absolute coordinates. Ablation: ΔV +5.4%.
+**Fix:** Apply Auto Layout to create clear, explicit structure — enables AI to generate flexbox/grid instead of absolute positioning
 
 ## `absolute-position-in-auto-layout` (score: -7, blocking)
 
-**Detects**: Child with `layoutPositioning: "ABSOLUTE"` inside auto-layout parent.
+**Why:** Absolute positioning inside Auto Layout contradicts the parent's layout rules — AI sees conflicting instructions
 
-**Exemptions**:
-- `isVisualOnlyNode` — shapes, image fills, visual-leaf-only frames
-- `isExcludedName` — badge, close, overlay, icon, fab, tooltip, toast, etc.
+**Impact:** AI must decide whether to follow the parent's flexbox or the child's absolute position — often gets it wrong
 
-**Rationale**: Absolute positioning contradicts parent's flex layout. AI sees conflicting instructions.
+**Fix:** Remove absolute positioning or use proper Auto Layout alignment
 
 ## `non-layout-container` (score: -8, blocking)
 
-**Detects**: Group or Section nodes used in UI tree.
+**Why:** Groups and Sections lack proper layout rules — AI sees children with absolute coordinates but no container logic
 
-**SubTypes**:
-| SubType | Condition |
-|---|---|
-| `group` | `node.type === "GROUP"` — always flagged |
-| `section` | `node.type === "SECTION"` — always flagged (Section in UI tree is semantic misuse) |
+**Impact:** AI wraps elements in a plain div with no spacing/alignment, producing fragile layouts
 
-**Exemptions**: None.
-
-**Rationale**: Groups have no layout rules. Sections are for canvas organization, not UI layout.
+**Fix:** Convert to Frame with Auto Layout so AI can generate proper flex/grid containers
 
 ---
 
 # Responsive Critical
 
-Rules for issues that break at different viewports. Ablation: ΔV ≥ 15% at expanded viewport.
-
 ## `fixed-size-in-auto-layout` (score: -6, risk)
 
-**Detects**: Container with fixed sizing inside auto-layout parent.
+**Why:** Fixed sizing inside Auto Layout contradicts the flexible layout intent
 
-**SubTypes**:
-| SubType | Condition |
-|---|---|
-| `both-axes` | Both horizontal and vertical are FIXED (no own auto-layout) |
-| `horizontal` | Horizontal FIXED only |
+**Impact:** AI generates a rigid element inside a flex container — the layout won't respond to content changes
 
-**Exemptions**:
-- `isVisualOnlyNode` — shapes, images, icon frames (content-based, not size-based)
-- `isExcludedName` — nav, header, etc.
-
-**Rationale**: Fixed sizing in flex container breaks responsive behavior.
+**Fix:** Use 'Hug' or 'Fill' for at least one axis. Both-axes FIXED → layout completely rigid; horizontal-only FIXED → width won't adapt to parent resize
 
 ## `missing-size-constraint` (score: -5, risk)
 
-**Detects**: Missing size constraints in layout context.
+**Why:** Without min/max-width, AI has no bounds — generated code may collapse or stretch indefinitely
 
-**SubTypes**:
-| SubType | Condition | Priority |
-|---|---|---|
-| `wrap` | Parent has `layoutWrap: "WRAP"`, child missing `minWidth` | 1st |
-| `grid` | Parent has `layoutMode: "GRID"`, child missing both `minWidth` and `maxWidth` | 2nd |
-| `max-width` | FILL container missing `maxWidth` | 3rd |
+**Impact:** Content becomes unreadable or invisible at extreme screen sizes
 
-**Exemptions** (max-width only):
-- Already has `maxWidth`
-- Parent has `maxWidth`
-- Root-level frames (depth ≤ 1)
-
-**Rationale**: Ablation: ΔV +15.9% responsive, mobile-shop ΔV +46%.
+**Fix:** Set min-width and/or max-width so AI can generate proper size constraints
 
 ---
 
 # Code Quality
 
-Structural issues affecting code reuse. Ablation: ΔV ≈ 0%, CSS classes -8~15.
+## `deep-nesting` (score: -3, risk)
+
+**Why:** Deep nesting consumes AI context exponentially — each level adds indentation and structural overhead
+
+**Impact:** AI may lose track of parent-child relationships in deeply nested trees, producing wrong layout hierarchy
+
+**Fix:** Flatten the structure by extracting deeply nested groups into sub-components
+
+**Options:**
+- `maxDepth`: `5`
 
 ## `missing-component` (score: -7, risk)
 
-**Detects**: Repeated structures that should be components.
+**Why:** Repeated structures, unused components, and divergent instance overrides indicate missing or underutilized components. This inflates AI token consumption and forces manual maintenance.
 
-**SubTypes**:
-| SubType | Condition |
-|---|---|
-| `unused-component` | FRAME name matches component in file + 2+ same-name frames |
-| `name-repetition` | 2+ FRAMEs with same name (minRepetitions: 2) |
-| `structure-repetition` | 2+ sibling FRAMEs with same structural fingerprint (depth 3) |
-| `style-override` | INSTANCE with style overrides vs component master |
+**Impact:** AI code generators reproduce each repeated frame independently instead of emitting a reusable component. Divergent instance overrides produce inconsistent implementations.
 
-**Options**: `minRepetitions: 2`, `structureMinRepetitions: 2`, `maxFingerprintDepth: 3`
+**Fix:** Create components from repeated structures, use instances instead of duplicated frames, and create variants for instances with significantly different overrides.
+
+**Options:**
+- `minRepetitions`: `2`
+- `structureMinRepetitions`: `2`
+- `maxFingerprintDepth`: `3`
 
 ## `detached-instance` (score: -4, risk)
 
-**Detects**: FRAME whose name matches a component (word boundary, case-sensitive).
+**Why:** Detached instances lose component relationship — AI sees a one-off frame instead of a reusable component reference
 
-**Rationale**: Detached instances lose component relationship — AI generates duplicate code.
+**Impact:** AI generates duplicate code instead of reusing the component, inflating output and causing inconsistencies
+
+**Fix:** Reset the instance or create a new variant if customization is needed
 
 ## `variant-structure-mismatch` (score: -4, risk)
 
-**Detects**: COMPONENT_SET where variant children have different structural fingerprints (depth 2).
+**Why:** Variants with different child structures prevent AI from creating a unified component template
 
-**Rationale**: Different structures prevent unified component template. Use visibility toggle instead of adding/removing children across variants.
+**Impact:** AI must generate separate implementations for each variant instead of a single parameterized component
 
-## `deep-nesting` (score: -3, risk)
-
-**Detects**: Container nodes at componentDepth ≥ 5 (resets at component boundaries).
-
-**Options**: `maxDepth: 5` (adjustable via calibration)
+**Fix:** Ensure all variants share the same child structure, using visibility toggles for optional elements
 
 ---
 
 # Token Management
 
-Raw values without design tokens.
-
 ## `raw-value` (score: -3, missing-info)
 
-**Detects**: Values without design tokens or variables.
+**Why:** Values without design tokens or variables must be reproduced exactly per node — one typo means a visible difference
 
-**SubTypes** (checked in order, first match returned):
-| SubType | Condition |
-|---|---|
-| `color` | SOLID fill without fill style or fills variable |
-| `font` | TEXT without text style, fontFamily OR fontSize unbound |
-| `shadow` | DROP_SHADOW/INNER_SHADOW without effect style |
-| `opacity` | opacity < 1.0 without opacity variable |
-| `spacing` | padding/gap > 0 without variable binding |
+**Impact:** AI cannot reference a shared token, so each raw value is an independent source of error across large pages
+
+**Fix:** Use design tokens or variables (color styles, text styles, effect styles, opacity/spacing variables) so values are referenceable
 
 ## `irregular-spacing` (score: -2, missing-info)
 
-**Detects**: Spacing values not on grid base (default: 2px).
+**Why:** Off-grid or arbitrary spacing values force AI to handle many unique values instead of a predictable pattern
 
-**SubTypes**:
-| SubType | Condition |
-|---|---|
-| `padding` | paddingLeft/Right/Top/Bottom not on grid |
-| `gap` | itemSpacing not on grid |
+**Impact:** Higher chance of pixel-level differences when AI substitutes nearby round values
 
-**Exemptions**: Values of 1 (intentional small values).
+**Fix:** Align spacing to the design system grid (e.g., 4pt/8pt increments) for predictable implementation
 
-**Options**: `gridBase: 2` (configurable)
-
----
-
-# Interaction
-
-Missing state variants and prototypes for interactive components.
-
-## `missing-interaction-state` (score: -3, missing-info)
-
-**Detects**: Stateful components (button/link/tab/input/toggle) missing expected state variants.
-
-**Expected states per type**:
-| Component Type | Expected States |
-|---|---|
-| button | hover, active, disabled |
-| link | hover |
-| tab | hover, active |
-| input | focus, disabled |
-| toggle | disabled |
-
-**Standard state names** (web + mobile):
-`default`, `hover`, `active`, `focus`, `focused`, `disabled`, `enabled`, `pressed` (Material), `dragged` (Material), `highlighted` (UIKit), `selected`
-
-**Detection sources**: Instance variant properties → Component master variant properties.
-
-## `missing-prototype` (score: -3, missing-info)
-
-**Detects**: Interactive elements without prototype interactions.
-
-**SubTypes**:
-| SubType | Name Patterns | Trigger Types |
-|---|---|---|
-| `button` | btn, button, cta | ON_CLICK |
-| `navigation` | link, anchor | ON_CLICK |
-| `tab` | tab, nav, menu | ON_CLICK |
-| `overlay` | dropdown, modal, drawer, dialog, toast, etc. | ON_CLICK |
-| `carousel` | carousel, slider, swiper, gallery | ON_CLICK, ON_DRAG |
-| `input` | input, text-field, search-bar | ON_CLICK |
-| `toggle` | toggle, switch, checkbox, radio | ON_CLICK |
-
-**Detection**: Checks instance + component master interactions (INSTANCE doesn't inherit from master in REST API).
+**Options:**
+- `gridBase`: `2`
 
 ---
 
 # Minor
 
-Naming issues with negligible impact. Ablation: ΔV < 2%.
-
-## `non-standard-naming` (score: -1, suggestion)
-
-**Detects**: Variant state names that aren't in the platform standard set.
-
-**SubType**: `state-name`
-
-**Non-standard → Suggested mapping**:
-| Non-standard | Suggested |
-|---|---|
-| On | active |
-| Off | default |
-| Clicked, Tapped | pressed |
-| Inactive | disabled |
-| Normal, Rest | default |
-| Hovered | hover |
-| Activated | active |
-| Checked | selected |
-| Unchecked | default |
-
 ## `non-semantic-name` (score: -1, suggestion)
 
-**Detects**: Figma default names and shape-only names.
+**Why:** Default or shape names give AI no semantic context — it cannot choose appropriate HTML tags or class names
 
-**SubTypes**:
-- Default names (Frame 1, Group 2, etc.) → subType by node type: `frame`, `group`, `vector`, `shape`, `text`, `image`, `component`, `instance`
-- Shape names (rectangle, ellipse, polygon, etc.) → subType: `shape-name`
+**Impact:** AI generates generic <div> wrappers instead of semantic elements like <header>, <nav>, <article>
 
-**Exemptions**:
-- `isExcludedName` patterns
-- Shape names on actual leaf shape primitives (RECTANGLE named "rectangle" → OK)
+**Fix:** Rename with a descriptive, purpose-driven name (e.g., 'Header', 'ProductCard', 'Divider')
 
 ## `inconsistent-naming-convention` (score: -1, suggestion)
 
-**Detects**: Mixed naming conventions among siblings (e.g., camelCase + kebab-case at same level).
+**Why:** Mixed naming conventions (camelCase + kebab-case + Title Case) at the same level confuse AI pattern recognition
 
-**Requires**: 2+ siblings with detectable conventions, dominant convention has 2+ users.
+**Impact:** AI generates inconsistent class/component names, making the codebase harder to maintain
+
+**Fix:** Pick one convention for sibling elements (e.g., kebab-case: 'product-card', or PascalCase: 'ProductCard') — AI maps names to CSS classes and component names, so mixed conventions produce inconsistent code
+
+## `non-standard-naming` (score: -3, suggestion)
+
+**Why:** Non-standard state names prevent interaction rules from detecting state variants — AI cannot generate correct :hover/:active/:disabled styles
+
+**Impact:** Interaction state detection fails, resulting in static UI with no state transitions
+
+**Fix:** Use platform-standard state names: default, hover, active, pressed, selected, highlighted, disabled, enabled, focus, focused, dragged
+
+---
+
+# Interaction
+
+## `missing-interaction-state` (score: -3, missing-info)
+
+**Why:** Interactive components without state variants force AI to guess hover/focus/disabled appearances — or skip them entirely
+
+**Impact:** Generated code has no :hover, :focus, or :disabled styles, making the UI feel static and unresponsive
+
+**Fix:** Add state variants (Hover, Disabled, Focus, Active) to interactive components in Figma
+
+## `missing-prototype` (score: -3, missing-info) (DISABLED)
+
+**Why:** Interactive elements without prototype interactions give AI no information about navigation or behavior
+
+**Impact:** AI cannot generate interaction handlers, routing, or state changes — interactive elements become static
+
+**Fix:** Add prototype interactions (ON_CLICK, ON_DRAG) to define navigation targets or state changes
