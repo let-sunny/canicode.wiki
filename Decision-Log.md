@@ -247,6 +247,51 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 **Lesson**: Don't test things that are trivially obvious. "Does removing all colors change pixels?" is not a useful experiment. Test whether the *organization/hints* (variables, styles, components, naming) improve AI output quality.
 
+---
+
+## 2026-03-29
+
+### Interaction detection pipeline: naming → state → prototype (PR [#154](https://github.com/let-sunny/canicode/pull/154), [#158](https://github.com/let-sunny/canicode/pull/158), [#162](https://github.com/let-sunny/canicode/pull/162))
+
+Three-stage pipeline designed to maximize interaction state detection reliability.
+
+**Problem**: `missing-interaction-state` matches variant option names against known state patterns. If designers use non-standard names (e.g., "Clicked" instead of "pressed"), the rule fails to detect the state — false negative.
+
+**Solution**: Fix naming first, then detect states, then detect prototypes.
+
+```
+1. non-standard-naming (state-name)
+   → "Clicked" is non-standard, suggest "pressed"
+   ↓ designer fixes
+2. missing-interaction-state (hover/active/disabled/focus)
+   → now "Pressed" matches correctly
+   ↓
+3. missing-prototype (button/navigation/tab/overlay/carousel/input/toggle)
+   → detect click/drag prototype presence
+```
+
+**Standard state names — cross-platform coverage**:
+
+| Name | Source | Reference |
+|---|---|---|
+| `default` | Common (implicit base state) | — |
+| `hover` | CSS `:hover` | [MDN Pseudo-classes](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Pseudo-classes) |
+| `active` | CSS `:active` | [MDN :active](https://developer.mozilla.org/en-US/docs/Web/CSS/:active) |
+| `focus`, `focused` | CSS `:focus`, UIKit `.focused` | [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Pseudo-classes), [Apple](https://developer.apple.com/documentation/uikit/uicontrol/state/1618204-focused) |
+| `disabled` | CSS `:disabled`, UIKit `.disabled` | [W3C](https://www.w3.org/wiki/CSS/Selectors/pseudo-classes/:disabled), [Apple](https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/disabled) |
+| `enabled` | CSS `:enabled`, UIKit `.isEnabled` | [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Pseudo-classes) |
+| `pressed` | Material Design 3 | [m3.material.io](https://m3.material.io/foundations/interaction/states) |
+| `dragged` | Material Design 3 | [m3.material.io](https://m3.material.io/foundations/interaction/states) |
+| `highlighted` | UIKit `.highlighted` | [Apple](https://developer.apple.com/documentation/uikit/uicontrol/state/1618220-highlighted) |
+| `selected` | UIKit `.selected`, Material | [Apple](https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/selected) |
+
+**Principle**: "Standard" is not platform-specific. We accept web (CSS), Android (Material Design 3), and iOS (UIKit) names equally. Only names outside this set (On, Clicked, Tapped, Inactive, etc.) are flagged as non-standard, with the closest standard name suggested.
+
+**Key design decisions**:
+- `missing-interaction-state` and `missing-prototype` are separate rules — variants define visual state, prototypes define behavior. Different concerns.
+- StatefulComponent (button/link/tab/input/toggle) vs Overlay/Carousel — different classifications. Stateful components have CSS states; overlays/carousels are behavior triggers.
+- Interaction category is the only "should exist but doesn't" detection — all other categories flag "shouldn't exist but does." Bonus scoring under consideration ([#144](https://github.com/let-sunny/canicode/issues/144)).
+
 ### Opus vs Sonnet for design-to-code implementation
 
 - **Finding**: Subagent dry-run (Opus) produces near pixel-perfect HTML. API script (Sonnet) produces noticeably lower quality — layout misalignment, incorrect sizing.
