@@ -356,6 +356,14 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 
 **Approach**: Pure template functions (not React/Web Components). Returns HTML strings. Matches existing codebase pattern, zero new dependencies. All targets already consume HTML strings.
 
+### Interaction scoring: bonus → penalty confirmed, missing-prototype disabled (#170)
+
+- **Original idea**: Interaction category should use bonus (additive) scoring — designs with rich interactions get >100% to offset structural weaknesses (e.g., landing pages with weak structure but rich interactions).
+- **After discussion**: Both `missing-interaction-state` and `missing-prototype` detect "should exist but doesn't" — these are design flaws, not opportunities for bonus. Penalty (deduction) is correct.
+- **missing-prototype disabled**: `interactionDestinations` data is missing from all fixtures (#139 rebuild pending). Without data, the rule always fires → every interactive component gets penalized unfairly.
+- **Blocked**: Re-enable after fixture rebuild (#139) provides real interaction data for validation.
+- **Lesson**: Don't change scoring mechanics when the underlying data isn't available to validate the change.
+
 ### Opus vs Sonnet for design-to-code implementation
 
 - **Finding**: Subagent dry-run (Opus) produces near pixel-perfect HTML. API script (Sonnet) produces noticeably lower quality — layout misalignment, incorrect sizing.
