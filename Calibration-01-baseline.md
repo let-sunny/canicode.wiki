@@ -91,9 +91,9 @@ responsive-critical rules: 3/10 success, 7/10 failure. "70% failure rate" is a c
 # Issues Identified
 
 1. **Critic contradictory evidence** (#184) — "contradiction = reject" → ratio-based difficulty calculation
-2. **Pixel diff limitation** ��� interaction, token-management, minor rules unmeasurable by this pipeline. Need code metrics (cssClassCount, cssVariableCount) integration
+2. **Pixel diff limitation** — interaction, token-management, minor rules unmeasurable by this pipeline. Need code metrics (cssClassCount, cssVariableCount) integration
 3. **Mobile responsive** — 375→768px is always a layout transformation. Mobile fixture responsive delta is inherently high. Reconsider whether mobile responsive comparison is meaningful
-4. **Converter's autonomous inference** �� Adding `width:100%` not present in design data. Is this "AI doing well" or "measurement contamination"? Policy decision needed
+4. **Converter's autonomous inference** — Adding `width:100%` not present in design data. Is this "AI doing well" or "measurement contamination"? Policy decision needed
 
 # Next Steps
 
