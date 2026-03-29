@@ -440,3 +440,30 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 - `similarity`, `responsiveDelta` — pixel 정확도 + responsive 검증
 - `htmlBytes`, `cssClassCount`, `cssVariableCount` — 코드 품질/복잡도
 - `converterTokens`, `converterToolUses`, `converterDurationMs` — AI 비용 (서브에이전트 usage에서 직접 측정)
+
+## Calibration Night Phase 1 — 10/24 fixtures (2026-03-30)
+
+첫 전면 캘리브레이션. 16룰/6카테고리 재구성 이후 첫 score 검증.
+
+**결과**: 10개 fixture 완료, rule-config.ts 변경 **0건**. 모든 proposal이 Critic에 의해 reject.
+
+| 메트릭 | Desktop (8) | Mobile (2) |
+|--------|-------------|------------|
+| 원본 similarity | 91-97% (avg 95%) | 84-93% |
+| responsive delta | -1%p ~ 44%p | 45-50%p |
+| AI 추론 성공률 | 3/8 (38%) | 0/2 (0%) |
+
+**Responsive 추론 패턴**:
+- 성공: AI가 `width:100%; min-width:1200px` 패턴을 자발적으로 적용 (home-page, landing-page, pricing)
+- 실패: AI가 design-tree의 `width: 1200px`를 그대로 사용 (about, ai-chat, article, contact-us)
+- Mobile: 375→768px는 레이아웃 변형 (1열→2열) 이라 추론 자체가 불가
+
+**Score 변경 0건의 원인**:
+1. 첫 캘리브레이션이라 evidence 1-2 cases (Rule 1 미충족)
+2. Severity change 포함 proposal은 high confidence 필요 (Rule 3)
+3. Responsive-critical 룰: contradictory evidence (성공/실패 혼재)
+4. Converter가 거의 모든 룰을 LOW impact 평가 → underscored 근거 약함
+
+**발견된 설계 이슈**: Critic의 contradictory evidence 처리가 과도하게 보수적. "모순 = reject"가 아니라 성공/실패 비율로 기대 difficulty를 계산해야 함. 예: 3/8 성공 → ~60% 확률로 responsive 실패 → difficulty "moderate-hard" 범위.
+
+**Hover 실험 재확인**: ablation 결과 AI는 hover 데이터 없으면 :hover를 아예 생성하지 않음 (3 fixtures, 0 hover CSS rules). 캘리브레이션에 hover 비교 불필요.
