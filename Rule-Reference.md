@@ -1,5 +1,7 @@
 Complete reference for all 17 analysis rules. Each rule includes detection conditions, subTypes, exemptions, and rationale.
 
+> **Maintenance**: This page must be updated manually when rules change. `scripts/sync-rule-docs.ts` only syncs the rule table in `docs/CUSTOMIZATION.md` — it does NOT update this wiki page. After any rule change, verify this page matches the current codebase.
+
 ---
 
 # Pixel Critical
