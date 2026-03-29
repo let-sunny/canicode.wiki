@@ -1,11 +1,12 @@
-# canicode Experiment Lab
-
 Measuring AI implementation quality of Figma designs through controlled experiments.
 
 **[Decision Log](Decision-Log)** — Every major decision with context and rationale
 **[Rule Reference](Rule-Reference)** — Complete detection conditions, subTypes, and exemptions for all 17 rules
+**[Scoring Model](Scoring-Model)** — How scores are calculated, severity levels, grade thresholds
+**[Calibration](Calibration)** — Pipeline structure, agents, debate highlights, fixture analysis
+**[Delta-driven Pipeline](Delta-driven-Pipeline)** — How calibration + rule discovery close the feedback loop
 
-## Experiments
+# Experiments
 
 | # | Title | Key Finding | Date |
 |---|---|---|---|
@@ -13,8 +14,10 @@ Measuring AI implementation quality of Figma designs through controlled experime
 | [02](Experiment-02-ablation-large) | Large-scale Ablation | Pilot conclusions reversed. Structure is dominant. ΔV is strongest signal | 2026-03-27 |
 | [03](Experiment-03-input-comparison) | Input Method Comparison | design-tree >> raw JSON. MCP direct render = 94% | 2026-03-27 |
 | [04](Experiment-04-viewport-test) | Viewport Test | Responsive reveals structure's true value. bad-structure drops -23%p at 500px | 2026-03-27 |
+| [05](Experiment-05-ablation-phase1) | Ablation Phase 1 | Strip experiments across 3 desktop fixtures | 2026-03-28 |
+| [05b](Experiment-05b-ablation-phase2) | Ablation Phase 2 | Generalization across 6 additional fixtures incl. mobile | 2026-03-28 |
 
-## Key Numbers
+# Key Numbers
 
 - **design-tree @500px**: 95% similarity (root width fix only, flex expands naturally)
 - **MCP Vite @500px**: 92% (good, hardcoded widths), 75% (bad-structure)
@@ -22,17 +25,17 @@ Measuring AI implementation quality of Figma designs through controlled experime
 - **design-tree is inherently responsive** — root width removal is the only change needed
 - **Structure (auto-layout) is the only category that affects responsive** — token, component, naming are viewport-independent
 
-## Project Direction
+# Project Direction
 
 > Help teams implement designer-provided Figma designs exactly as designed, with zero unnecessary AI token cost.
 
 See [#121](https://github.com/let-sunny/canicode/issues/121) for full direction statement.
 
-## Methodology
+# Methodology
 
 [OAT (One-at-a-Time) Sensitivity Analysis](https://en.wikipedia.org/wiki/Sensitivity_analysis) — remove one design property at a time and measure the impact on AI implementation quality.
 
-## Related Issues
+# Related Issues
 
 - [#108](https://github.com/let-sunny/canicode/issues/108) — Ablation calibration signals
 - [#115](https://github.com/let-sunny/canicode/issues/115) — Fixture design spec

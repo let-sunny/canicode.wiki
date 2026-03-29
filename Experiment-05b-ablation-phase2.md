@@ -1,13 +1,11 @@
-# Experiment 05b: Ablation Phase 2 — Generalization
-
-## Overview
+# Overview
 
 Verify Phase 1 findings (desktop 3 fixtures) across 6 additional fixtures including mobile viewports.
 
 - **Model**: Claude Sonnet 4 (temperature=0, max_tokens=32000, streaming)
 - **Fixtures**: mobile-product-detail (291), mobile-landing-page (246), mobile-shop (318), mobile-pricing (266), desktop-pricing (273), desktop-shop (310)
 
-## Baseline Results
+# Baseline Results
 
 | Fixture | Sim | Input | Output | Total | HTML | Classes | Vars | Cost |
 |---|---|---|---|---|---|---|---|---|
@@ -18,7 +16,7 @@ Verify Phase 1 findings (desktop 3 fixtures) across 6 additional fixtures includ
 | desktop-pricing | **88%** | - | 16,731 | - | 47,644B | 23 | 13 | - |
 | desktop-shop | **99%** | - | 19,624 | - | 58,531B | 19 | 14 | - |
 
-## Strip Experiment Rankings (6 fixtures)
+# Strip Experiment Rankings (6 fixtures)
 
 | Rank | Type | ΔV% | ΔOutput | ΔHTML | ΔClasses | ΔVars |
 |---|---|---|---|---|---|---|
@@ -28,7 +26,7 @@ Verify Phase 1 findings (desktop 3 fixtures) across 6 additional fixtures includ
 | 4 | component-references | 0.0% | +397 | +560B | **-15** | +2 |
 | 5 | node-names-hierarchy | -1.0% | +49 | +380B | -3 | 0 |
 
-## Phase 1 vs Phase 2 Comparison
+# Phase 1 vs Phase 2 Comparison
 
 | Type | Phase 1 (3 desktop) | Phase 2 (6 mixed) | Trend |
 |---|---|---|---|
@@ -38,11 +36,11 @@ Verify Phase 1 findings (desktop 3 fixtures) across 6 additional fixtures includ
 | component-references | -2.3% | 0.0% | ~ No pixel impact |
 | node-names-hierarchy | -1.7% | -1.0% | ~ No impact |
 
-### Key insight
+## Key insight
 
 **style-references emerged as significant in Phase 2** (+3.5% ΔV) despite appearing as noise in Phase 1 (-1.7%). This validates the decision to run generalization — Phase 1 with only 3 desktop fixtures underestimated the impact of text style hints.
 
-## Updated Summary (Phase 1 + Phase 2 combined)
+# Updated Summary (Phase 1 + Phase 2 combined)
 
 | Information Type | Pixel Impact | Code Efficiency Impact | Category |
 |---|---|---|---|
@@ -53,7 +51,7 @@ Verify Phase 1 findings (desktop 3 fixtures) across 6 additional fixtures includ
 | component-references | ❌ No pixel impact | CSS classes -15, code +560B | Code quality only |
 | node-names-hierarchy | ❌ No impact | Negligible | Negligible |
 
-## Condition Experiment: Size-constraints (Responsive)
+# Condition Experiment: Size-constraints (Responsive)
 
 **Method**: Strip size-constraints → implement via API → remove root fixed width → render at 768px (mobile) or 1920px (desktop) → compare against expanded viewport screenshot. Baseline HTML reused from phase1 cache (no API call).
 
@@ -69,7 +67,7 @@ Verify Phase 1 findings (desktop 3 fixtures) across 6 additional fixtures includ
 
 mobile-landing-page shows ΔV=0% — likely due to simple layout that adapts without explicit size constraints.
 
-### Combined with Phase 1 responsive results
+## Combined with Phase 1 responsive results
 
 | Fixture | ΔV |
 |---|---|
@@ -84,7 +82,7 @@ mobile-landing-page shows ΔV=0% — likely due to simple layout that adapts wit
 
 **Conclusion**: Size-constraints information is **critical for responsive behavior**. Average ΔV=+15.9% across 7 valid fixtures. The impact is especially large for complex layouts (mobile-shop: +46%).
 
-## Cost
+# Cost
 
 | Item | API Calls | Cost |
 |---|---|---|

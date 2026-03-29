@@ -1,24 +1,22 @@
-# Decision Log
-
 Every major decision with context and rationale. For when you ask "why did we do that?"
 
 ---
 
-## 2026-03-26
+# 2026-03-26
 
-### Removed custom rules feature (PR [#113](https://github.com/let-sunny/canicode/pull/113), -1,465 lines)
+## Removed custom rules feature (PR [#113](https://github.com/let-sunny/canicode/pull/113), -1,465 lines)
 
 - **Before**: `--custom-rules` option for JSON-based custom analysis rules
 - **After**: Removed entirely. Only `--config` for score/severity overrides
 - **Rationale**: "If a check is worth having, it should be a built-in rule." Custom rules added complexity (diversity denominator issue) without clear value.
 
-### Adopted OAT ablation for calibration ([#108](https://github.com/let-sunny/canicode/issues/108))
+## Adopted OAT ablation for calibration ([#108](https://github.com/let-sunny/canicode/issues/108))
 
 - **Evolution**: Token consumption signal → AI thinking tokens → Ablation delta
 - **Why ablation won**: It's an established methodology (OAT, Daniel 1973). Delta measurement cancels run-to-run variance. Direct attribution.
 - **Lesson**: Research existing methodologies before inventing new approaches.
 
-### Added Step 0 pilot before full experiment
+## Added Step 0 pilot before full experiment
 
 - **Before**: Run all 29 rules (~$225)
 - **After**: 3-rule pilot first (~$40) to validate signal stability
@@ -27,68 +25,68 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 ---
 
-## 2026-03-27
+# 2026-03-27
 
-### ΔT signal: dead at small scale, alive at large scale
+## ΔT signal: dead at small scale, alive at large scale
 
 - **Pilot (50-100 nodes)**: ΔT noise (CV 40%+, direction unpredictable)
 - **Large (270+ nodes)**: ΔT +1,044 for structure (44x increase)
 - **Why**: Small designs → AI can guess layout. Large designs → layout inference is genuinely hard.
 - **Lesson**: Fixture scale fundamentally changes which signals are valid.
 
-### ΔV is the strongest signal (reversed from pilot)
+## ΔV is the strongest signal (reversed from pilot)
 
 - **Pilot**: All -0.5% (useless)
 - **Large**: Structure -10%, token -4%, component -3%
 - **Lesson**: Pilot on specialty UI (Time Picker) gave misleading results.
 
-### Disabled unnecessary-node and prototype-link-in-design rules
+## Disabled unnecessary-node and prototype-link-in-design rules
 
 - **unnecessary-node**: False positives on icon SVG wrappers and intentional layout wrappers. User: "layout wrappers are good, not unnecessary."
 - **prototype-link-in-design**: REST API can't access prototype data (private beta). Always penalizes → unfair.
 - **Result**: Good fixture score 53% → 59%
 
-### Figma's official design system scores D (59%)
+## Figma's official design system scores D (59%)
 
 - **Finding**: Figma's own Simple Design System gets D grade with canicode
 - **Decision**: Our scoring baseline is too harsh. Needs recalibration ([#119](https://github.com/let-sunny/canicode/issues/119)).
 - **User**: "If the best design is D grade, our scoring is wrong."
 
-### design-tree > figma-raw — "information curation > information abundance"
+## design-tree > figma-raw — "information curation > information abundance"
 
 - **Data**: design-tree 94% vs figma-raw 79% (v2 with fair prompt)
 - **User hypothesis confirmed**: "design-tree curates info, AI works better with less noise"
 - **Why raw is worse**: Noisy JSON overwhelms AI. Image refs have no URLs → AI invents SVGs.
 - **Decision**: Never feed raw Figma JSON directly to AI ([#118](https://github.com/let-sunny/canicode/issues/118))
 
-### figma-raw re-experiment (v2) after unfair prompt discovery
+## figma-raw re-experiment (v2) after unfair prompt discovery
 
 - **User caught it**: "figma-raw didn't miss key info — it couldn't hit 375px width. The right side is cropped."
 - **Fix**: Added "CRITICAL: root must be 375px" to prompt
 - **Result**: bad-structure 3% → 55% (prompt was partly at fault)
 - **Lesson**: When results seem extreme, check prompt fairness first
 
-### MCP direct render — don't convert React to HTML via AI
+## MCP direct render — don't convert React to HTML via AI
 
 - **Before**: MCP React+Tailwind → AI → HTML (82%)
 - **User**: "Why convert? Just build it with React."
 - **After**: Vite + React + Tailwind build → 94%
 - **Lesson**: Use tools as intended. MCP gives React code → render with React.
 
-### MCP blank page incident (87% was invalid)
+## MCP blank page incident (87% was invalid)
 
 - CDN Babel couldn't parse TypeScript → blank white page
 - 87% similarity was white-on-white matching → meaningless
 - **Lesson**: Always visually inspect render images. Don't trust similarity numbers alone.
 
-### Viewport test: structure's true value is responsive
+## Viewport test: structure's true value is responsive
 
 - **User insight**: "Auto-layout is for responsive. Testing at same viewport won't show difference."
 - **User**: "Give 375px design, render at 500px"
 - **Result**: good 95% vs bad-structure 63% at 500px (-32%p gap)
 - **Before this test**: bad-structure scored HIGHER than good at 375px (98% vs 94%)
 
-### MCP is hardcoded — responsive requires LLM
+## MCP is hardcoded — responsive requires LLM
 
 - **Discovery**: MCP code has `w-[375px]` hardcoded in root AND child elements
 - CSS variable `--sds-responsive-device-width` exists but child hardcodes override it
@@ -96,20 +94,20 @@ Every major decision with context and rationale. For when you ask "why did we do
 - All 375 removed: 95% (actually stretches)
 - **User conclusion**: "MCP outputs fixed values. Making it responsive requires LLM post-processing. MCP depends on LLM."
 
-### design-tree root-only fix = responsive
+## design-tree root-only fix = responsive
 
 - **Finding**: design-tree HTML internals are all `width: 100%` + flex
 - Root `width: 375px` → `width: 100%` = only change needed → 95% at 500px
 - **User conclusion**: "design-tree can be responsive without LLM. It distinguishes fixed-width cards from flexible areas."
 
-### Project direction pivot ([#121](https://github.com/let-sunny/canicode/issues/121))
+## Project direction pivot ([#121](https://github.com/let-sunny/canicode/issues/121))
 
 - **Before**: "Can AI implement this design pixel-perfectly?"
 - **After**: "Help teams implement Figma designs exactly as designed, with zero unnecessary AI token cost."
 - **Key differentiator**: design-tree enables responsive without AI dependency. MCP requires LLM for responsive.
 - **Scoring direction**: pixel accuracy + responsive readiness + token cost
 
-### design-tree trade-offs (honest assessment)
+## design-tree trade-offs (honest assessment)
 
 **Advantages**: Quality control, responsive without LLM, token efficient, noise-free
 **Disadvantages**: REST API dependency (needs FIGMA_TOKEN), transformation logic maintenance, asset placeholders only, limited variant info
@@ -117,27 +115,27 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 ---
 
-## 2026-03-27 (Issue cleanup)
+# 2026-03-27 (Issue cleanup)
 
-### Closed [#118](https://github.com/let-sunny/canicode/issues/118) — implement already uses design-tree only
+## Closed [#118](https://github.com/let-sunny/canicode/issues/118) — implement already uses design-tree only
 
 - **Issue claimed**: `canicode implement` outputs raw JSON alongside design-tree
 - **Reality**: Code review showed implement outputs `design-tree.txt` + `analysis.json` + assets + `PROMPT.md`. No raw fixture JSON.
 - **Decision**: Closed as already implemented. No code change needed.
 
-### Closed [#97](https://github.com/let-sunny/canicode/issues/97) — Figma plugin JSON copy feature cancelled
+## Closed [#97](https://github.com/let-sunny/canicode/issues/97) — Figma plugin JSON copy feature cancelled
 
 - **Before**: Planned feature to copy analysis JSON from Figma plugin
 - **After**: Cancelled
 - **Rationale**: Experiment [#117](https://github.com/let-sunny/canicode/issues/117) proved raw JSON (79%) << design-tree (94%). Exporting raw JSON from plugin is counterproductive. Users should use CLI (`canicode implement` or `canicode analyze`) instead.
 
-### Closed [#108](https://github.com/let-sunny/canicode/issues/108), [#117](https://github.com/let-sunny/canicode/issues/117), [#115](https://github.com/let-sunny/canicode/issues/115) — experiments completed
+## Closed [#108](https://github.com/let-sunny/canicode/issues/108), [#117](https://github.com/let-sunny/canicode/issues/117), [#115](https://github.com/let-sunny/canicode/issues/115) — experiments completed
 
 - **#108** (ablation signals): All 4 experiments done. Conclusions absorbed into [#121](https://github.com/let-sunny/canicode/issues/121) (direction).
 - **#117** (input comparison): Results in wiki Experiment 03. design-tree wins.
 - **#115** (fixture design): Large fixtures completed. Small fixtures unnecessary — pilot showed small-scale results mislead.
 
-### Disabled unnecessary-node and prototype-link-in-design (applied to main)
+## Disabled unnecessary-node and prototype-link-in-design (applied to main)
 
 - **Previous**: Both rules enabled, included in experiment branch only
 - **Now**: Disabled in rule-config.ts on main
@@ -145,22 +143,22 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **prototype-link-in-design**: REST API can't access prototype interaction data (private beta). Rule always penalizes regardless of actual prototype state.
 - **Result**: Figma official DS score improved 53% → 59%
 
-### Restored calibration loop docs in SCORING.md
+## Restored calibration loop docs in SCORING.md
 
 - **Concern**: "Did we remove calibration? Is it no longer valuable?"
 - **Answer**: No — calibration loop (`/calibrate-loop`) is still the primary calibration method. Ablation experiments are an additional validation layer. Both documented in SCORING.md.
 
-### MCP limitations documented, not fixed ([#120](https://github.com/let-sunny/canicode/issues/120) → [#123](https://github.com/let-sunny/canicode/issues/123))
+## MCP limitations documented, not fixed ([#120](https://github.com/let-sunny/canicode/issues/120) → [#123](https://github.com/let-sunny/canicode/issues/123))
 
 - **Decision**: Option D — accept the quality difference, document it
 - **Rationale**: MCP path depends on LLM for responsive, CLI/design-tree doesn't. We can't control MCP's behavior, so we document the limitation instead of trying to work around it.
 
-### Figma official DS scoring D grade — no artificial adjustment
+## Figma official DS scoring D grade — no artificial adjustment
 
 - **Discussion**: Figma's own Simple Design System scores 59% (D grade). Should we adjust scoring to make it higher?
 - **Decision**: No. D grade is accurate — the design has 61 raw colors (no design tokens), which is genuinely improvable. If the reasons for a low score are valid, the score is correct. Don't adjust scoring to flatter well-known design systems.
 
-### Remove Figma MCP as analysis input (NOT canicode MCP server)
+## Remove Figma MCP as analysis input (NOT canicode MCP server)
 
 - **Evidence**: MCP `get_metadata` returns 1 node (collapsed `<symbol/>`). CLI returns 291 nodes. Same design: CLI = D (59%), MCP = S (100%). Figma MCP analysis is meaningless.
 - **Root cause**: Figma MCP reinterprets data rather than providing raw structure. Instance internals are collapsed.
@@ -168,21 +166,21 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Decision**: Remove Figma MCP adapters and analysis path. Keep canicode-mcp server (REST API based).
 - **Remove**: `figma-mcp-adapter.ts`, `tailwind-parser.ts`, `design-data-parser.ts` (MCP parts), `designData`/`designContext` params from MCP server, Figma MCP references in docs/skill.
 - **Keep**: `src/mcp/server.ts` (canicode MCP server), `canicode-mcp` bin, REST API `input` param.
-### Prompt doesn't use component/token info ([#127](https://github.com/let-sunny/canicode/issues/127))
+## Prompt doesn't use component/token info ([#127](https://github.com/let-sunny/canicode/issues/127))
 
 - **Finding**: design-tree provides `[component: ...]` annotations and color values, but PROMPT.md doesn't instruct AI to create reusable structures or CSS variables from them. AI outputs flat HTML with duplicated inline styles.
 - **Decision**: Add component/token usage instructions to PROMPT.md FIRST, then validate via [#119](https://github.com/let-sunny/canicode/issues/119) survey whether it actually helped.
 - **Sequence**: Improve prompt → run survey → "helped" = keep / "didn't help" = revert.
 - **Note**: Component descriptions are missing from most designs, so survey should ask "if descriptions were available, would you have used them?".
 
-### Design-tree variable references: IDs only, not names ([#128](https://github.com/let-sunny/canicode/issues/128))
+## Design-tree variable references: IDs only, not names ([#128](https://github.com/let-sunny/canicode/issues/128))
 
 - **What**: design-tree now outputs `/* var:VariableID:9:11259 */` alongside CSS values for padding, gap, border-radius, colors, fonts
 - **Limitation**: Variable names (`--spacing-sm`) require Enterprise-only API (`GET /v1/files/:key/variables/local`). We can only access variable IDs from `boundVariables` on all plans.
 - **Decision**: Output IDs for now. Same ID = same token, so AI can still group values into CSS variables. Enterprise name resolution can be added later as opt-in flag.
 - **Also added**: overflow: hidden, opacity, min/max width/height, text style names — all from existing Figma data that design-tree was ignoring.
 
-### Figma REST API CAN access hover/interaction data (PR [#136](https://github.com/let-sunny/canicode/pull/136))
+## Figma REST API CAN access hover/interaction data (PR [#136](https://github.com/let-sunny/canicode/pull/136))
 
 - **Previous assumption**: "REST API doesn't expose hover/transition CSS" (stated in [#119](https://github.com/let-sunny/canicode/issues/119) comments)
 - **Actual finding**: `interactions` field already exists in node data with `ON_HOVER → CHANGE_TO destinationId`. Fetching destinationId via `getFileNodes` returns the hover variant's complete visual data (fills, strokes, etc.)
@@ -190,7 +188,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 - **Decision**: Added `resolveInteractionDestinations()` to component-resolver, design-tree now outputs `[hover]:` blocks with style diffs
 - **Lesson**: "It can't be done" assumptions must be verified with actual API calls. This wasn't a plan/tier issue — nobody had checked.
 
-### Score calibration methodology: Survey → Targeted Ablation ([#130](https://github.com/let-sunny/canicode/issues/130))
+## Score calibration methodology: Survey → Targeted Ablation ([#130](https://github.com/let-sunny/canicode/issues/130))
 
 - **Before**: Post-implementation survey — ask AI "which of 12 information types helped you?" via self-report (confidence_with/without, counterfactual). Cost ~$5.
 - **After**: Targeted ablation — strip each information type from design-tree, re-implement, measure pixel accuracy delta via visual-compare. Cost ~$19.50.
@@ -217,7 +215,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 **Lesson**: When the measurement subject (AI) is also the measurement instrument (self-report), results are inherently biased. Use objective measurement (ablation + visual-compare) whenever possible.
 
-### Ablation experiment redesign (PR [#147](https://github.com/let-sunny/canicode/pull/147))
+## Ablation experiment redesign (PR [#147](https://github.com/let-sunny/canicode/pull/147))
 
 - **Before**: 12 strip types, pixel similarity only, single-fixture dry-run showed most types at ΔV ≈ 0%
 - **After**: 6 experiment types + 2 condition experiments, multi-metric measurement
@@ -249,9 +247,9 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 ---
 
-## 2026-03-29
+# 2026-03-29
 
-### Interaction detection pipeline: naming → state → prototype (PR [#154](https://github.com/let-sunny/canicode/pull/154), [#158](https://github.com/let-sunny/canicode/pull/158), [#162](https://github.com/let-sunny/canicode/pull/162))
+## Interaction detection pipeline: naming → state → prototype (PR [#154](https://github.com/let-sunny/canicode/pull/154), [#158](https://github.com/let-sunny/canicode/pull/158), [#162](https://github.com/let-sunny/canicode/pull/162))
 
 Three-stage pipeline designed to maximize interaction state detection reliability.
 
@@ -292,7 +290,7 @@ Three-stage pipeline designed to maximize interaction state detection reliabilit
 - StatefulComponent (button/link/tab/input/toggle) vs Overlay/Carousel — different classifications. Stateful components have CSS states; overlays/carousels are behavior triggers.
 - Interaction category is the only "should exist but doesn't" detection — all other categories flag "shouldn't exist but does." Bonus scoring under consideration ([#144](https://github.com/let-sunny/canicode/issues/144)).
 
-### Rule condition review — 17 rules finalized (PR [#163](https://github.com/let-sunny/canicode/pull/163))
+## Rule condition review — 17 rules finalized (PR [#163](https://github.com/let-sunny/canicode/pull/163))
 
 Reviewed all rules one by one, documenting detection conditions, exemptions, and subTypes. Key changes:
 
@@ -309,7 +307,7 @@ Reviewed all rules one by one, documenting detection conditions, exemptions, and
 
 Full rule reference: [Rule Reference](Rule-Reference)
 
-### Unify report UI — single source template functions ([#164](https://github.com/let-sunny/canicode/issues/164))
+## Unify report UI — single source template functions ([#164](https://github.com/let-sunny/canicode/issues/164))
 
 **Problem**: Report UI was implemented 3 times independently:
 
@@ -356,7 +354,7 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 
 **Approach**: Pure template functions (not React/Web Components). Returns HTML strings. Matches existing codebase pattern, zero new dependencies. All targets already consume HTML strings.
 
-### Interaction scoring: bonus → penalty confirmed, missing-prototype disabled (#170)
+## Interaction scoring: bonus → penalty confirmed, missing-prototype disabled (#170)
 
 - **Original idea**: Interaction category should use bonus (additive) scoring — designs with rich interactions get >100% to offset structural weaknesses (e.g., landing pages with weak structure but rich interactions).
 - **After discussion**: Both `missing-interaction-state` and `missing-prototype` detect "should exist but doesn't" — these are design flaws, not opportunities for bonus. Penalty (deduction) is correct.
@@ -364,9 +362,9 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 - **Blocked**: Re-enable after fixture rebuild (#139) provides real interaction data for validation.
 - **Lesson**: Don't change scoring mechanics when the underlying data isn't available to validate the change.
 
-### Opus vs Sonnet for design-to-code implementation
+## Opus vs Sonnet for design-to-code implementation
 
-### Extract deterministic logic from orchestrator prompts into CLI (#144, #145)
+## Extract deterministic logic from orchestrator prompts into CLI (#144, #145)
 
 **Context**: During #144 calibration pipeline work, we noticed the orchestrator (LLM) was performing evidence gathering for Critic, early-stop checks, and stoppingReason decisions inline — all purely deterministic. Review feedback: "These don't need LLM judgment."
 
@@ -394,7 +392,7 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 
 **Lesson**: When an orchestrator prompt grows long, ask "what here can be code?" first. Any conditional branching in a prompt carries the risk of LLM misevaluating the condition.
 
-### Opus vs Sonnet for design-to-code implementation
+## Opus vs Sonnet for design-to-code implementation
 
 - **Finding**: Subagent dry-run (Opus) produces near pixel-perfect HTML. API script (Sonnet) produces noticeably lower quality — layout misalignment, incorrect sizing.
 - **Same prompt, same design-tree** — only the model differs.

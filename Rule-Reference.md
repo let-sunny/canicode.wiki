@@ -1,14 +1,12 @@
-# Rule Reference
-
 Complete reference for all 17 analysis rules. Each rule includes detection conditions, subTypes, exemptions, and rationale.
 
 ---
 
-## Pixel Critical
+# Pixel Critical
 
 Rules that directly affect pixel accuracy. Ablation experiment: ΔV ≥ 5%.
 
-### `no-auto-layout` (score: -10, blocking)
+## `no-auto-layout` (score: -10, blocking)
 
 **Detects**: Container nodes (FRAME/GROUP/COMPONENT/INSTANCE) without auto-layout.
 
@@ -23,7 +21,7 @@ Rules that directly affect pixel accuracy. Ablation experiment: ΔV ≥ 5%.
 
 **Rationale**: Without auto-layout, AI must guess positioning from absolute coordinates. Ablation: ΔV +5.4%.
 
-### `absolute-position-in-auto-layout` (score: -7, blocking)
+## `absolute-position-in-auto-layout` (score: -7, blocking)
 
 **Detects**: Child with `layoutPositioning: "ABSOLUTE"` inside auto-layout parent.
 
@@ -33,7 +31,7 @@ Rules that directly affect pixel accuracy. Ablation experiment: ΔV ≥ 5%.
 
 **Rationale**: Absolute positioning contradicts parent's flex layout. AI sees conflicting instructions.
 
-### `non-layout-container` (score: -8, blocking)
+## `non-layout-container` (score: -8, blocking)
 
 **Detects**: Group or Section nodes used in UI tree.
 
@@ -49,11 +47,11 @@ Rules that directly affect pixel accuracy. Ablation experiment: ΔV ≥ 5%.
 
 ---
 
-## Responsive Critical
+# Responsive Critical
 
 Rules for issues that break at different viewports. Ablation: ΔV ≥ 15% at expanded viewport.
 
-### `fixed-size-in-auto-layout` (score: -6, risk)
+## `fixed-size-in-auto-layout` (score: -6, risk)
 
 **Detects**: Container with fixed sizing inside auto-layout parent.
 
@@ -69,7 +67,7 @@ Rules for issues that break at different viewports. Ablation: ΔV ≥ 15% at exp
 
 **Rationale**: Fixed sizing in flex container breaks responsive behavior.
 
-### `missing-size-constraint` (score: -5, risk)
+## `missing-size-constraint` (score: -5, risk)
 
 **Detects**: Missing size constraints in layout context.
 
@@ -89,11 +87,11 @@ Rules for issues that break at different viewports. Ablation: ΔV ≥ 15% at exp
 
 ---
 
-## Code Quality
+# Code Quality
 
 Structural issues affecting code reuse. Ablation: ΔV ≈ 0%, CSS classes -8~15.
 
-### `missing-component` (score: -7, risk)
+## `missing-component` (score: -7, risk)
 
 **Detects**: Repeated structures that should be components.
 
@@ -107,19 +105,19 @@ Structural issues affecting code reuse. Ablation: ΔV ≈ 0%, CSS classes -8~15.
 
 **Options**: `minRepetitions: 2`, `structureMinRepetitions: 2`, `maxFingerprintDepth: 3`
 
-### `detached-instance` (score: -4, risk)
+## `detached-instance` (score: -4, risk)
 
 **Detects**: FRAME whose name matches a component (word boundary, case-sensitive).
 
 **Rationale**: Detached instances lose component relationship — AI generates duplicate code.
 
-### `variant-structure-mismatch` (score: -4, risk)
+## `variant-structure-mismatch` (score: -4, risk)
 
 **Detects**: COMPONENT_SET where variant children have different structural fingerprints (depth 2).
 
 **Rationale**: Different structures prevent unified component template. Use visibility toggle instead of adding/removing children across variants.
 
-### `deep-nesting` (score: -3, risk)
+## `deep-nesting` (score: -3, risk)
 
 **Detects**: Container nodes at componentDepth ≥ 5 (resets at component boundaries).
 
@@ -127,11 +125,11 @@ Structural issues affecting code reuse. Ablation: ΔV ≈ 0%, CSS classes -8~15.
 
 ---
 
-## Token Management
+# Token Management
 
 Raw values without design tokens.
 
-### `raw-value` (score: -3, missing-info)
+## `raw-value` (score: -3, missing-info)
 
 **Detects**: Values without design tokens or variables.
 
@@ -144,7 +142,7 @@ Raw values without design tokens.
 | `opacity` | opacity < 1.0 without opacity variable |
 | `spacing` | padding/gap > 0 without variable binding |
 
-### `irregular-spacing` (score: -2, missing-info)
+## `irregular-spacing` (score: -2, missing-info)
 
 **Detects**: Spacing values not on grid base (default: 2px).
 
@@ -160,11 +158,11 @@ Raw values without design tokens.
 
 ---
 
-## Interaction
+# Interaction
 
 Missing state variants and prototypes for interactive components.
 
-### `missing-interaction-state` (score: -3, missing-info)
+## `missing-interaction-state` (score: -3, missing-info)
 
 **Detects**: Stateful components (button/link/tab/input/toggle) missing expected state variants.
 
@@ -182,7 +180,7 @@ Missing state variants and prototypes for interactive components.
 
 **Detection sources**: Instance variant properties → Component master variant properties.
 
-### `missing-prototype` (score: -3, missing-info)
+## `missing-prototype` (score: -3, missing-info)
 
 **Detects**: Interactive elements without prototype interactions.
 
@@ -201,11 +199,11 @@ Missing state variants and prototypes for interactive components.
 
 ---
 
-## Minor
+# Minor
 
 Naming issues with negligible impact. Ablation: ΔV < 2%.
 
-### `non-standard-naming` (score: -1, suggestion)
+## `non-standard-naming` (score: -1, suggestion)
 
 **Detects**: Variant state names that aren't in the platform standard set.
 
@@ -224,7 +222,7 @@ Naming issues with negligible impact. Ablation: ΔV < 2%.
 | Checked | selected |
 | Unchecked | default |
 
-### `non-semantic-name` (score: -1, suggestion)
+## `non-semantic-name` (score: -1, suggestion)
 
 **Detects**: Figma default names and shape-only names.
 
@@ -236,7 +234,7 @@ Naming issues with negligible impact. Ablation: ΔV < 2%.
 - `isExcludedName` patterns
 - Shape names on actual leaf shape primitives (RECTANGLE named "rectangle" → OK)
 
-### `inconsistent-naming-convention` (score: -1, suggestion)
+## `inconsistent-naming-convention` (score: -1, suggestion)
 
 **Detects**: Mixed naming conventions among siblings (e.g., camelCase + kebab-case at same level).
 

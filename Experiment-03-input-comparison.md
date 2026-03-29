@@ -1,11 +1,9 @@
-# Experiment 03: Input Method Comparison — What to Feed the AI?
-
 > design-tree vs Figma raw JSON vs Figma MCP
 > Date: 2026-03-27 | Cost: ~$7 | Model: claude-sonnet-4-6
 
 ---
 
-## Question
+# Question
 
 Same Figma design, 3 input formats. Which produces the best AI-generated code?
 
@@ -15,7 +13,7 @@ Same Figma design, 3 input formats. Which produces the best AI-generated code?
 | **figma-mcp** | React+Tailwind code (Figma MCP) | ~21K |
 | **figma-raw** | REST API JSON (compact) | ~59K |
 
-## MCP Vite Render Results (all fixtures)
+# MCP Vite Render Results (all fixtures)
 
 MCP code built with Vite + React + Tailwind, rendered directly. No AI involved.
 
@@ -29,7 +27,7 @@ MCP code built with Vite + React + Tailwind, rendered directly. No AI involved.
 
 94-98% regardless of design quality. Figma generates its own code, so it's always accurate. **However, MCP still can't properly align slot areas.**
 
-## 3-way Comparison (good fixture)
+# 3-way Comparison (good fixture)
 
 | Method | Input tokens | Thinking | Output | Similarity | Cost |
 |---|---|---|---|---|---|
@@ -37,7 +35,7 @@ MCP code built with Vite + React + Tailwind, rendered directly. No AI involved.
 | **design-tree** (AI) | 11,000 | 24 | 17,397 | **94%** | ~$0.30 |
 | figma-raw (AI) | 58,898 | 615 | 10,944 | 78% | ~$0.80 |
 
-## Full 6-fixture Comparison
+# Full 6-fixture Comparison
 
 | Fixture | MCP Vite | design-tree (AI) | figma-raw (AI) |
 |---|---|---|---|
@@ -48,7 +46,7 @@ MCP code built with Vite + React + Tailwind, rendered directly. No AI involved.
 | bad-naming | **94%** | **94%** | 78% |
 | bad-behavior | **94%** | **94%** | 80% |
 
-## Re-experiment: figma-raw v2 (375px prompt fix)
+# Re-experiment: figma-raw v2 (375px prompt fix)
 
 User discovered figma-raw's low similarity was partly caused by unfair prompt — no 375px width instruction. After adding "root must be 375px wide":
 
@@ -61,11 +59,11 @@ User discovered figma-raw's low similarity was partly caused by unfair prompt �
 
 v1's extreme results (3%) were partly a prompt fairness issue. **But design-tree still leads by ~15%p even after fix.**
 
-## Why figma-raw generates its own images
+# Why figma-raw generates its own images
 
 Raw JSON contains `imageRef: "abc123"` but no actual URL. AI has no way to fetch the image, so it **creates its own SVG icons and placeholders**. design-tree marks images as `[IMAGE]` and instructs "use placeholder" — avoiding this problem.
 
-## Key Findings
+# Key Findings
 
 1. **"Information curation" > "information abundance"** — 5× fewer tokens, 16%p higher similarity
 2. **design-tree is a competitive advantage** — not a convenience layer, but a quality multiplier

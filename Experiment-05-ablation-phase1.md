@@ -1,6 +1,4 @@
-# Experiment 05: Ablation Phase 1
-
-## Overview
+# Overview
 
 Strip specific information types from the design-tree, have AI implement HTML, and compare against baseline to measure each information type's contribution.
 
@@ -9,7 +7,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 - **Ground truth**: Figma screenshot (@2x)
 - **Comparison**: Playwright render → pixelmatch similarity
 
-## Baseline Results
+# Baseline Results
 
 | Fixture | Similarity | Input Tokens | Output Tokens | Total | HTML Size | CSS Classes | CSS Vars | Cost |
 |---|---|---|---|---|---|---|---|---|
@@ -17,7 +15,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 | desktop-landing-page | **99%** | 22,076 | 14,403 | 36,479 | 38,420B | 18 | 14 | $0.28 |
 | desktop-ai-chat | **91%** | 23,305 | 16,445 | 39,750 | 43,346B | 23 | 21 | $0.32 |
 
-## Condition Experiment 1: Size-constraints (Responsive)
+# Condition Experiment 1: Size-constraints (Responsive)
 
 **Method**: Strip size-constraints (min-width, max-width, width:100%, flex-grow) → implement via API → remove root fixed width → render at 1920px → compare against screenshot-1920.png
 
@@ -34,7 +32,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 
 **Token impact**: Stripping size info reduces input (-500) but increases output (+500~700) — AI generates more code trying to infer sizes.
 
-## Condition Experiment 2: Hover-interaction
+# Condition Experiment 2: Hover-interaction
 
 **Method**: Strip [hover]: data → implement via API → compare :hover CSS rules and values with baseline
 
@@ -52,7 +50,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 
 **Conclusion**: Without [hover]: data, AI generates **zero hover CSS** (no guessing). The prompt instructs "do not add hover effects unless data is provided." **Missing info = cannot implement**. Same category as missing color/typography.
 
-## Information Type Classification
+# Information Type Classification
 
 | Category | Type | AI behavior when info missing | Experiment value |
 |---|---|---|---|
@@ -67,11 +65,11 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 | **Cannot implement** | typography | Obviously different pixels | Trivially obvious |
 | **Cannot implement** | overflow-text-behavior | Does not generate at all | Trivially obvious |
 
-## Strip Experiment Results
+# Strip Experiment Results
 
-### Per-fixture data
+## Per-fixture data
 
-#### desktop-product-detail
+### desktop-product-detail
 
 | Type | Sim | Input | Output | Total | HTML | Classes | Vars | Cost |
 |---|---|---|---|---|---|---|---|---|
@@ -82,7 +80,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 | variable-references | 98% | 25,437 | 20,460 | 45,897 | 56,669B | 27 | 16 | $0.383 |
 | style-references | 98% | 27,316 | 19,956 | 47,272 | 55,022B | 22 | 16 | $0.381 |
 
-#### desktop-landing-page
+### desktop-landing-page
 
 | Type | Sim | Input | Output | Total | HTML | Classes | Vars | Cost |
 |---|---|---|---|---|---|---|---|---|
@@ -93,7 +91,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 | variable-references | 98% | 20,132 | 15,206 | 35,338 | 40,458B | 20 | 14 | $0.288 |
 | style-references | 99% | 21,594 | 15,201 | 36,795 | 39,677B | 11 | 14 | $0.293 |
 
-#### desktop-ai-chat
+### desktop-ai-chat
 
 | Type | Sim | Input | Output | Total | HTML | Classes | Vars | Cost |
 |---|---|---|---|---|---|---|---|---|
@@ -106,7 +104,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 
 ※ ai-chat baseline 91%: Chat UI characteristics cause background and code area colors to coincidentally match, introducing noise in pixel comparison.
 
-### Average delta (vs baseline)
+## Average delta (vs baseline)
 
 | Type | ΔSim | ΔInput | ΔOutput | ΔHTML | ΔClasses | ΔVars |
 |---|---|---|---|---|---|---|
@@ -116,7 +114,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 | variable-references | -1.3% | -2,099 | +1,075 | +2,483B | 0 | -2 |
 | style-references | -1.7% | -1,060 | +1,375 | +2,807B | **-5** | -2 |
 
-### Key findings
+## Key findings
 
 **layout-direction-spacing** — directly affects pixel accuracy:
 - ΔV = +3.3% (only type that breaks pixels)
@@ -142,13 +140,13 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 
 **Common pattern**: For all 4 non-layout types, stripping info increases output/HTML. This is not due to increased thinking tokens but **duplicate code generation** (HTML size increase is proportional to output increase).
 
-## Discoveries
+# Discoveries
 
 - **Opus vs Sonnet**: Same prompt + design-tree, Opus (subagent) produces near pixel-perfect output, Sonnet (API) produces 67~99%. 5x cost difference — keeping Sonnet. Ablation measures relative ΔV, so comparison within same model is what matters.
 - **exportScale bug**: @2x screenshot (2400px) was misidentified as @1x → similarity measured at 67%. Fixed → 98%.
 - **Image getNodeImages → getImageFills**: Changed from full node render (includes text overlays) to original image fill download only. Fixed Hero Image text duplication.
 
-## Cost
+# Cost
 
 | Item | API Calls | Cost |
 |---|---|---|
@@ -159,7 +157,7 @@ Strip specific information types from the design-tree, have AI implement HTML, a
 | Strip experiments (5 types × 3 fixtures) | 15 | $4.82 |
 | **Actual total** | **30** | **$10.55** |
 
-## Summary
+# Summary
 
 | Information Type | Pixel Impact | Code Efficiency Impact | Responsive Impact | Category |
 |---|---|---|---|---|
