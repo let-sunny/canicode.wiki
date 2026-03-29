@@ -368,31 +368,31 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 
 ### Extract deterministic logic from orchestrator prompts into CLI (#144, #145)
 
-**논의 과정**: #144 캘리브레이션 파이프라인 개선 작업 중 Critic에게 evidence를 전달하는 로직, early-stop 판정, stoppingReason 결정이 모두 오케스트레이터(LLM)가 inline으로 하고 있었음. 리뷰에서 "이건 LLM이 할 필요 없는 결정론적 작업"이라는 지적.
+**Context**: During #144 calibration pipeline work, we noticed the orchestrator (LLM) was performing evidence gathering for Critic, early-stop checks, and stoppingReason decisions inline — all purely deterministic. Review feedback: "These don't need LLM judgment."
 
-**Before**: 오케스트레이터가 파일 읽기 → 데이터 추출 → 조건 분기 → 파일 쓰기를 프롬프트 지시로 수행
-**After**: 결정론적 작업은 CLI 커맨드로, LLM은 CLI 실행 + 에이전트 스폰만
+**Before**: Orchestrator reads files → extracts data → evaluates conditions → writes files, all via prompt instructions
+**After**: Deterministic tasks as CLI commands; LLM only runs CLI commands + spawns agents
 
-**적용 범위**:
+**Scope**:
 
-| Pipeline | CLI Command | 전 (LLM) | 후 (코드) |
+| Pipeline | CLI Command | Before (LLM) | After (code) |
 |---|---|---|---|
-| calibrate-loop | `calibrate-gather-evidence` | 3개 파일 읽고 Critic용 데이터 추출 | 정확한 JSON 추출 + 필터링 |
-| calibrate-loop | `calibrate-finalize-debate` | early-stop 조건 판단 + stoppingReason 결정 | 같은 입력 → 항상 같은 결과 |
-| calibrate-loop | `calibrate-enrich-evidence` | Critic pro/con을 evidence에 역기록 | fixture 스코프 매칭 보장 |
-| add-rule | `discovery-filter-evidence` | discovery evidence 카테고리 필터링 | keyword 매칭 (substring + word-level) |
-| add-rule | `rule-apply-decision` | KEEP/ADJUST/DROP 분기 판단 | 결정론적 JSON → action 매핑 |
+| calibrate-loop | `calibrate-gather-evidence` | Read 3 files, extract Critic data | Precise JSON extraction + filtering |
+| calibrate-loop | `calibrate-finalize-debate` | Evaluate early-stop conditions + decide stoppingReason | Same input → always same output |
+| calibrate-loop | `calibrate-enrich-evidence` | Write Critic pro/con back to evidence | Fixture-scoped matching guaranteed |
+| add-rule | `discovery-filter-evidence` | Filter discovery evidence by category | Keyword matching (substring + word-level) |
+| add-rule | `rule-apply-decision` | KEEP/ADJUST/DROP branching | Deterministic JSON → action mapping |
 
-**원칙**:
-- LLM이 잘못 판단할 수 있는 조건 분기 → 코드로 (같은 입력이면 항상 같은 결과)
-- 파일 I/O + 데이터 변환 → 코드로 (정확한 필터링/매칭 보장)
-- 판단/추론/코드 생성 → LLM에 유지 (Converter, Gap Analyzer, Critic, Arbitrator)
+**Principles**:
+- Conditional branching LLM can misjudge → code (same input = same result, always)
+- File I/O + data transformation → code (precise filtering/matching guaranteed)
+- Judgment, reasoning, code generation → keep in LLM (Converter, Gap Analyzer, Critic, Arbitrator)
 
-**Internal CLI 규칙**: `console.log` + exit 0 (subagent가 stdout 파싱하는 패턴). `console.error` + exit 1은 user-facing CLI만.
+**Internal CLI convention**: `console.log` + exit 0 (subagents parse stdout). `console.error` + exit 1 for user-facing CLI only.
 
-**모델 선택**: Critic/Arbitrator를 Sonnet → Opus로 업그레이드. 파이프라인에서 가장 판단이 중요한 단계라 reasoning 품질 우선.
+**Model selection**: Upgraded Critic/Arbitrator from Sonnet to Opus. These are the most judgment-critical steps in the pipeline — reasoning quality matters most here.
 
-**Lesson**: 오케스트레이터 프롬프트가 길어지면 "이 중에 코드로 뺄 수 있는 게 뭔가?"를 먼저 물어봐야 함. 프롬프트에 조건 분기가 있으면 LLM이 조건을 잘못 평가하는 리스크가 항상 존재.
+**Lesson**: When an orchestrator prompt grows long, ask "what here can be code?" first. Any conditional branching in a prompt carries the risk of LLM misevaluating the condition.
 
 ### Opus vs Sonnet for design-to-code implementation
 
