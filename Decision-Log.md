@@ -309,6 +309,53 @@ Reviewed all rules one by one, documenting detection conditions, exemptions, and
 
 Full rule reference: [Rule Reference](Rule-Reference)
 
+### Unify report UI — single source template functions ([#164](https://github.com/let-sunny/canicode/issues/164))
+
+**Problem**: Report UI was implemented 3 times independently:
+
+| Target | File | Lines | Method |
+|---|---|---|---|
+| CLI HTML report | `src/core/report-html/index.ts` | 369 | TypeScript string concat |
+| Web app | `app/web/src/index.html` | 447 | Inline JS + HTML |
+| Figma plugin | `app/figma-plugin/src/ui.template.html` | 383 | Inline JS + HTML |
+
+Same components (gauge, issue list, category sections, Figma comment button) duplicated across all three. Any UI change required updating 3 files — easy to miss, causing inconsistencies. `app/shared/` only shared utilities (gauge SVG, escape HTML), not rendering logic.
+
+**Inspiration**: [let-sunny/tetris-party](https://github.com/let-sunny/tetris-party) — `src/components/` is the single source, widget imports and uses it. Same pattern applied here.
+
+**Solution**: Extract rendering into pure template functions in `src/core/report-html/render.ts`:
+
+```
+src/core/report-html/render.ts    ← Single source (template functions)
+  renderReportBody(data): string  ← Main render
+  renderCategory(): string
+  renderIssueRow(): string
+  renderSummaryDot(): string
+  ...
+
+src/core/report-html/index.ts     ← CLI: wraps with <html> shell
+src/browser.ts                    ← Exports as CanICode.renderReportBody()
+
+app/web/src/index.html            ← CanICode.renderReportBody(data) → innerHTML
+app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerHTML
+```
+
+**Data flow** — each target only differs in how data is acquired:
+
+```
+[CLI]     analyzeFile() → scores → renderReportBody(data) → HTML file
+[Web]     Figma API fetch → scores → renderReportBody(data) → innerHTML
+[Plugin]  Figma Plugin API → scores → renderReportBody(data) → innerHTML
+```
+
+**Benefits**:
+- UI changes in one place only — guaranteed consistency across all targets
+- Testing one function covers all targets — if template function produces correct HTML, all consumers are correct
+- #155 (message/suggestion/guide) becomes 1/3 the work — change template once instead of 3 times
+- `app/shared/` shim files can be removed — rendering goes through `CanICode.*` globals directly
+
+**Approach**: Pure template functions (not React/Web Components). Returns HTML strings. Matches existing codebase pattern, zero new dependencies. All targets already consume HTML strings.
+
 ### Opus vs Sonnet for design-to-code implementation
 
 - **Finding**: Subagent dry-run (Opus) produces near pixel-perfect HTML. API script (Sonnet) produces noticeably lower quality — layout misalignment, incorrect sizing.
