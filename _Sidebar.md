@@ -11,6 +11,7 @@
 
 **Calibration Logs**
 - [01 — Baseline (10/24)](Calibration-01-baseline)
+- [02 — size-constraints responsive (6/24)](Calibration-2026-03-31)
 
 **Experiments**
 - [01 — Ablation Pilot](Experiment-01-pilot)
