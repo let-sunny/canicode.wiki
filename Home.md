@@ -18,6 +18,7 @@ Measuring AI implementation quality of Figma designs through controlled experime
 | [04](Experiment-04-viewport-test) | Viewport Test | Responsive reveals structure's true value. bad-structure drops -23%p at 500px | 2026-03-27 |
 | [05](Experiment-05-ablation-phase1) | Ablation Phase 1 | Strip experiments across 3 desktop fixtures | 2026-03-28 |
 | [05b](Experiment-05b-ablation-phase2) | Ablation Phase 2 | Generalization across 6 additional fixtures incl. mobile | 2026-03-28 |
+| [06](Experiment-06-calibration-data-validity) | Calibration Data Validity | 3 of 6 responsive deltas invalid — size-constraints strip consistently hurts or is neutral | 2026-03-31 |
 
 # Key Numbers
 
