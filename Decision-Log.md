@@ -21,6 +21,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Variable references: IDs only](#design-tree-variable-references-ids-only-not-names-128) | Names need Enterprise API; IDs still enable CSS variable grouping | 03-27 |
 | [Subagent vs API](#subagent-vs-api-when-to-use-which-182) | 서브에이전트=토큰 측정 가능 but temperature 불가, API=재현성+배치 | 03-29 |
 | [Figma DS scores D — no adjustment](#figma-official-ds-scoring-d-grade--no-artificial-adjustment) | If score reasons are valid, don't flatter famous designs | 03-27 |
+| [Remove CATEGORY_WEIGHT](#remove-category_weight-keep-original-scores-pr-201-196) | 이중 가중 제거, score는 ablation 검증된 원래 값 유지 | 03-30 |
 
 ---
 
@@ -467,3 +468,15 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 **발견된 설계 이슈**: Critic의 contradictory evidence 처리가 과도하게 보수적. "모순 = reject"가 아니라 성공/실패 비율로 기대 difficulty를 계산해야 함. 예: 3/8 성공 → ~60% 확률로 responsive 실패 → difficulty "moderate-hard" 범위.
 
 **Hover 실험 재확인**: ablation 결과 AI는 hover 데이터 없으면 :hover를 아예 생성하지 않음 (3 fixtures, 0 hover CSS rules). 캘리브레이션에 hover 비교 불필요.
+
+## Remove CATEGORY_WEIGHT, keep original scores (PR [#201](https://github.com/let-sunny/canicode/pull/201), [#196](https://github.com/let-sunny/canicode/issues/196))
+
+**Before**: 두 레이어 가중치 — per-rule `score` + per-category `CATEGORY_WEIGHT` (pixel-critical ×2.5, responsive-critical ×3.0, code-quality ×1.0, token-management ×1.0, interaction ×0.5, minor ×0.3). Overall = 가중 평균.
+
+**After**: `CATEGORY_WEIGHT` 삭제. score는 원래 값(-10 스케일) 유지. Overall = 단순 평균.
+
+**처음 시도**: score에 weight를 녹임 (score = base × weight, e.g. -10 → -25). 하지만 density 공식이 -10 스케일 기준으로 설계되어 있어서 overflow 발생 — category score가 100%를 초과. 기존 density/scoring 로직을 전면 재설계해야 하는 연쇄 문제.
+
+**최종 결정**: weight를 score에 녹이는 대신, CATEGORY_WEIGHT 자체를 제거. score는 ablation 실험으로 이미 검증된 원래 값을 유지. 카테고리는 리포트 그룹핑 태그로만 사용.
+
+**Rationale**: CATEGORY_WEIGHT는 "카테고리 중요도 차이"를 표현하려 했지만, 실제로는 score 자체가 이미 ablation delta로 중요도를 반영하고 있었음. 이중 가중은 `DIFFICULTY_SCORE_RANGES` 검증도 불가능하게 만듦 (raw score vs effective score 불일치, 일치율 42%).
