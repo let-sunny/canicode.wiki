@@ -473,31 +473,31 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 
 ## Remove CATEGORY_WEIGHT, keep original scores (PR [#201](https://github.com/let-sunny/canicode/pull/201), [#196](https://github.com/let-sunny/canicode/issues/196))
 
-**Before**: 두 레이어 가중치 — per-rule `score` + per-category `CATEGORY_WEIGHT` (pixel-critical ×2.5, responsive-critical ×3.0, code-quality ×1.0, token-management ×1.0, interaction ×0.5, minor ×0.3). Overall = 가중 평균.
+**Before**: Two-layer weighting — per-rule `score` + per-category `CATEGORY_WEIGHT` (pixel-critical ×2.5, responsive-critical ×3.0, code-quality ×1.0, token-management ×1.0, interaction ×0.5, minor ×0.3). Overall = weighted average.
 
-**After**: `CATEGORY_WEIGHT` 삭제. score는 원래 값(-10 스케일) 유지. Overall = 단순 평균.
+**After**: `CATEGORY_WEIGHT` removed. Scores remain at original values (-10 scale). Overall = simple average.
 
-**처음 시도**: score에 weight를 녹임 (score = base × weight, e.g. -10 → -25). 하지만 density 공식이 -10 스케일 기준으로 설계되어 있어서 overflow 발생 — category score가 100%를 초과. 기존 density/scoring 로직을 전면 재설계해야 하는 연쇄 문제.
+**First attempt**: Bake weights into scores (score = base × weight, e.g. -10 → -25). But the density formula was designed for -10 scale, causing overflow — category scores exceeded 100%. Would require full density/scoring redesign.
 
-**최종 결정**: weight를 score에 녹이는 대신, CATEGORY_WEIGHT 자체를 제거. score는 ablation 실험으로 이미 검증된 원래 값을 유지. 카테고리는 리포트 그룹핑 태그로만 사용.
+**Final decision**: Remove CATEGORY_WEIGHT entirely instead of baking into scores. Scores keep their ablation-validated values. Categories serve as report grouping tags only.
 
-**Rationale**: CATEGORY_WEIGHT는 "카테고리 중요도 차이"를 표현하려 했지만, 실제로는 score 자체가 이미 ablation delta로 중요도를 반영하고 있었음. 이중 가중은 `DIFFICULTY_SCORE_RANGES` 검증도 불가능하게 만듦 (raw score vs effective score 불일치, 일치율 42%).
+**Rationale**: CATEGORY_WEIGHT aimed to express category importance differences, but scores already reflect importance via ablation deltas. Double-weighting also made `DIFFICULTY_SCORE_RANGES` validation impossible (raw vs effective score mismatch, 42% match rate).
 
 ## Penalty-only → future bonus scoring ([#200](https://github.com/let-sunny/canicode/issues/200), [#202](https://github.com/let-sunny/canicode/issues/202))
 
-**발견**: AI 구현 인터뷰에서 "있으면 AI 토큰 소비가 크게 줄어드는 신호"들이 다수 발견됨 (textAutoResize 명시, 텍스트 스타일 적용, hidden 노드 의도 이름 등). 하지만 감점 룰로는 만들 수 없음 — Figma 응답만으로는 설정 누락인지 의도된 것인지 구분 불가. false positive 폭탄.
+**Finding**: AI implementation interview revealed signals that significantly reduce AI token consumption (explicit textAutoResize, applied text styles, intent-named hidden nodes). However, these cannot be penalty rules — Figma responses alone cannot distinguish intentional omission from oversight. False positive risk is too high.
 
-**결정**: 이 신호들을 감점이 아닌 **가산점(bonus) 체계** 후보로 축적. 현재는 백로그([#202](https://github.com/let-sunny/canicode/issues/202))로 관리하고, 후보가 충분히 쌓이고 유의미한 차별화가 가능해지면 bonus scoring 추가.
+**Decision**: Accumulate these signals as **bonus (additive) scoring** candidates. Currently maintained as backlog ([#202](https://github.com/let-sunny/canicode/issues/202)). Will implement bonus scoring when enough candidates accumulate and meaningful differentiation is possible.
 
-**원칙**:
-- 감점(penalty): "이게 있으면 구현이 어렵다" — 디자인 결함 감지
-- 가산점(bonus): "이게 있으면 구현이 쉬워진다" — 디자인 품질 보상
-- 이미 감점으로 커버되는 신호(예: Variable 바인딩 → `raw-value` 룰)는 보너스에서 제외하여 이중 계산 방지
+**Principles**:
+- Penalty: "this makes implementation harder" — design flaw detection
+- Bonus: "this makes implementation easier" — design quality reward
+- Signals already covered by penalties (e.g., Variable binding → `raw-value` rule) are excluded from bonus to prevent double-counting
 
 ## Rename category "minor" → "semantic" ([#200](https://github.com/let-sunny/canicode/issues/200))
 
-**Before**: `non-semantic-name`, `non-standard-naming`, `inconsistent-naming-convention` 3개 룰이 "minor" 카테고리에 속함.
+**Before**: `non-semantic-name`, `non-standard-naming`, `inconsistent-naming-convention` grouped under "minor" category.
 
-**문제**: `non-semantic-name`의 severity를 `suggestion` → `risk`로, score를 -1 → -4로 올렸는데 카테고리가 "minor"이면 의미가 모순. "minor"는 중요도를 함축하므로 severity가 높은 룰이 있기 어색함.
+**Problem**: `non-semantic-name` severity was elevated from `suggestion` → `risk` and score from -1 → -4 per interview findings. Category name "minor" implies low importance, contradicting the elevated severity.
 
-**결정**: "minor" → "semantic"으로 변경. 3개 룰 모두 이름/의미 관련이므로 "semantic"이 내용을 정확히 반영하며, 나중에 다른 semantic 관련 룰도 추가할 수 있는 확장성 확보.
+**Decision**: Rename "minor" → "semantic". All 3 rules are naming/semantics-related, so "semantic" accurately describes the category content. Also allows future expansion with other semantic-related rules.
