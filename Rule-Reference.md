@@ -86,7 +86,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 **Fix:** Reset the instance or create a new variant if customization is needed
 
-## `variant-structure-mismatch` (score: -4, risk)
+## `variant-structure-mismatch` (score: -6, risk)
 
 **Why:** Variants with different child structures prevent AI from creating a unified component template
 
@@ -106,7 +106,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 **Fix:** Use design tokens or variables (color styles, text styles, effect styles, opacity/spacing variables) so values are referenceable
 
-## `irregular-spacing` (score: -2, missing-info)
+## `irregular-spacing` (score: -5, risk)
 
 **Why:** Off-grid or arbitrary spacing values force AI to handle many unique values instead of a predictable pattern
 
@@ -119,9 +119,9 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 ---
 
-# Minor
+# Semantic
 
-## `non-semantic-name` (score: -1, suggestion)
+## `non-semantic-name` (score: -4, risk)
 
 **Why:** Default or shape names give AI no semantic context — it cannot choose appropriate HTML tags or class names
 
@@ -149,7 +149,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 # Interaction
 
-## `missing-interaction-state` (score: -3, missing-info)
+## `missing-interaction-state` (score: -5, risk)
 
 **Why:** Interactive components without state variants force AI to guess hover/focus/disabled appearances — or skip them entirely
 

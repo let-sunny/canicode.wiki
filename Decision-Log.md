@@ -23,6 +23,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Figma DS scores D — no adjustment](#figma-official-ds-scoring-d-grade--no-artificial-adjustment) | If score reasons are valid, don't flatter famous designs | 03-27 |
 | [Remove CATEGORY_WEIGHT](#remove-category_weight-keep-original-scores-pr-201-196) | 이중 가중 제거, score는 ablation 검증된 원래 값 유지 | 03-30 |
 | [Penalty → future bonus](#penalty-only--future-bonus-scoring-200-202) | 누락 vs 의도 구분 불가 → 감점 아닌 가산점으로 축적 | 03-30 |
+| [minor → semantic](#rename-category-minor--semantic-200) | severity 올렸는데 카테고리가 "minor"이면 모순 | 03-30 |
 
 ---
 
@@ -492,3 +493,11 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 - 감점(penalty): "이게 있으면 구현이 어렵다" — 디자인 결함 감지
 - 가산점(bonus): "이게 있으면 구현이 쉬워진다" — 디자인 품질 보상
 - 이미 감점으로 커버되는 신호(예: Variable 바인딩 → `raw-value` 룰)는 보너스에서 제외하여 이중 계산 방지
+
+## Rename category "minor" → "semantic" ([#200](https://github.com/let-sunny/canicode/issues/200))
+
+**Before**: `non-semantic-name`, `non-standard-naming`, `inconsistent-naming-convention` 3개 룰이 "minor" 카테고리에 속함.
+
+**문제**: `non-semantic-name`의 severity를 `suggestion` → `risk`로, score를 -1 → -4로 올렸는데 카테고리가 "minor"이면 의미가 모순. "minor"는 중요도를 함축하므로 severity가 높은 룰이 있기 어색함.
+
+**결정**: "minor" → "semantic"으로 변경. 3개 룰 모두 이름/의미 관련이므로 "semantic"이 내용을 정확히 반영하며, 나중에 다른 semantic 관련 룰도 추가할 수 있는 확장성 확보.
