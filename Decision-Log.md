@@ -19,11 +19,11 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Opus vs Sonnet](#opus-vs-sonnet-for-design-to-code-implementation-1) | Opus = pixel-perfect, Sonnet for ablation (relative ΔV) | 03-29 |
 | [REST API CAN access hover data](#figma-rest-api-can-access-hoverinteraction-data-pr-136) | "Can't be done" assumption was wrong — nobody had checked | 03-27 |
 | [Variable references: IDs only](#design-tree-variable-references-ids-only-not-names-128) | Names need Enterprise API; IDs still enable CSS variable grouping | 03-27 |
-| [Subagent vs API](#subagent-vs-api-when-to-use-which-182) | 서브에이전트=토큰 측정 가능 but temperature 불가, API=재현성+배치 | 03-29 |
+| [Subagent vs API](#subagent-vs-api-when-to-use-which-182) | Subagent for judgment + token measurement, API for reproducibility + batch | 03-29 |
 | [Figma DS scores D — no adjustment](#figma-official-ds-scoring-d-grade--no-artificial-adjustment) | If score reasons are valid, don't flatter famous designs | 03-27 |
-| [Remove CATEGORY_WEIGHT](#remove-category_weight-keep-original-scores-pr-201-196) | 이중 가중 제거, score는 ablation 검증된 원래 값 유지 | 03-30 |
-| [Penalty → future bonus](#penalty-only--future-bonus-scoring-200-202) | 누락 vs 의도 구분 불가 → 감점 아닌 가산점으로 축적 | 03-30 |
-| [minor → semantic](#rename-category-minor--semantic-200) | severity 올렸는데 카테고리가 "minor"이면 모순 | 03-30 |
+| [Remove CATEGORY_WEIGHT](#remove-category_weight-keep-original-scores-pr-201-196) | Remove double-weighting, keep ablation-validated scores | 03-30 |
+| [Penalty → future bonus](#penalty-only--future-bonus-scoring-200-202) | Can't distinguish omission vs intent → accumulate as bonus, not penalty | 03-30 |
+| [minor → semantic](#rename-category-minor--semantic-200) | "minor" contradicts elevated severity — rename to match content | 03-30 |
 
 ---
 
@@ -421,55 +421,55 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 - **Same prompt, same design-tree** — only the model differs.
 - **Decision**: Keep Sonnet for ablation experiments despite lower quality. Cost difference is ~5x. Ablation measures *relative* ΔV between conditions, so absolute quality matters less. As long as the same model is used for baseline and stripped, the delta is valid.
 
-## Subagent vs API: when to use which (#182)
+## Subagent vs API: when to use which ([#182](https://github.com/let-sunny/canicode/issues/182))
 
-**Discovery**: Claude Code 서브에이전트는 `total_tokens`, `tool_uses`, `duration_ms`를 usage metadata로 리포트함. 캘리브레이션에서 토큰 측정을 위해 API를 쓸 필요 없음.
+**Discovery**: Claude Code subagents report `total_tokens`, `tool_uses`, `duration_ms` in usage metadata. No need to use the API directly for token measurement in calibration.
 
-**서브에이전트 한계 (verified)**:
-- `temperature` 파라미터 없음 — Agent tool, frontmatter, Agent SDK 모두 미지원 ([Agent SDK #464](https://github.com/anthropics/claude-agent-sdk-python/issues/464))
-- 비결정적 출력 — 같은 입력이어도 매번 다른 결과 가능
-- 모델 비용 — Opus급 (Sonnet 대비 ~5x)
+**Subagent limitations (verified)**:
+- No `temperature` parameter — unsupported in Agent tool, frontmatter, and Agent SDK ([Agent SDK #464](https://github.com/anthropics/claude-agent-sdk-python/issues/464))
+- Non-deterministic output — same input can produce different results each run
+- Model cost — Opus-tier (~5x vs Sonnet)
 
-**결론: 용도별 분리**
+**Decision: separate by use case**
 
-| 용도 | 방식 | 이유 |
-|------|------|------|
-| **캘리브레이션 Converter** | 서브에이전트 | 1회 실행, 토큰 측정 가능, 판단력 필요 (Opus) |
-| **Ablation 실험** | API 직접 호출 | temperature=0 재현성, 39회+ 배치, Sonnet으로 비용 절감 |
-| **Critic/Arbitrator** | 서브에이전트 | 판단 품질이 최우선, 결정론적 결과 불필요 |
-| **Evidence 수집/필터** | CLI 코드 | 결정론적이어야 함, LLM 불필요 |
+| Use case | Method | Reason |
+|----------|--------|--------|
+| **Calibration Converter** | Subagent | Single run, token measurement available, judgment needed (Opus) |
+| **Ablation experiments** | Direct API call | temperature=0 reproducibility, 39+ batch runs, Sonnet for cost |
+| **Critic/Arbitrator** | Subagent | Judgment quality is top priority, deterministic output not needed |
+| **Evidence collection/filtering** | CLI code | Must be deterministic, no LLM needed |
 
-**캘리브레이션 conversion.json에 기록되는 메트릭**:
-- `similarity`, `responsiveDelta` — pixel 정확도 + responsive 검증
-- `htmlBytes`, `cssClassCount`, `cssVariableCount` — 코드 품질/복잡도
-- `converterTokens`, `converterToolUses`, `converterDurationMs` — AI 비용 (서브에이전트 usage에서 직접 측정)
+**Metrics recorded in calibration conversion.json**:
+- `similarity`, `responsiveDelta` — pixel accuracy + responsive verification
+- `htmlBytes`, `cssClassCount`, `cssVariableCount` — code quality/complexity
+- `converterTokens`, `converterToolUses`, `converterDurationMs` — AI cost (measured directly from subagent usage)
 
 ## Calibration Night Phase 1 — 10/24 fixtures (2026-03-30)
 
-첫 전면 캘리브레이션. 16룰/6카테고리 재구성 이후 첫 score 검증.
+First full calibration run. First score validation after 16-rule / 6-category restructuring.
 
-**결과**: 10개 fixture 완료, rule-config.ts 변경 **0건**. 모든 proposal이 Critic에 의해 reject.
+**Results**: 10 fixtures completed, rule-config.ts changes: **0**. All proposals rejected by Critic.
 
-| 메트릭 | Desktop (8) | Mobile (2) |
+| Metric | Desktop (8) | Mobile (2) |
 |--------|-------------|------------|
-| 원본 similarity | 91-97% (avg 95%) | 84-93% |
-| responsive delta | -1%p ~ 44%p | 45-50%p |
-| AI 추론 성공률 | 3/8 (38%) | 0/2 (0%) |
+| Original similarity | 91-97% (avg 95%) | 84-93% |
+| Responsive delta | -1%p ~ 44%p | 45-50%p |
+| AI inference success rate | 3/8 (38%) | 0/2 (0%) |
 
-**Responsive 추론 패턴**:
-- 성공: AI가 `width:100%; min-width:1200px` 패턴을 자발적으로 적용 (home-page, landing-page, pricing)
-- 실패: AI가 design-tree의 `width: 1200px`를 그대로 사용 (about, ai-chat, article, contact-us)
-- Mobile: 375→768px는 레이아웃 변형 (1열→2열) 이라 추론 자체가 불가
+**Responsive inference patterns**:
+- Success: AI spontaneously applied `width:100%; min-width:1200px` pattern (home-page, landing-page, pricing)
+- Failure: AI used design-tree's `width: 1200px` literally (about, ai-chat, article, contact-us)
+- Mobile: 375→768px requires layout transformation (1-col→2-col), inference not feasible
 
-**Score 변경 0건의 원인**:
-1. 첫 캘리브레이션이라 evidence 1-2 cases (Rule 1 미충족)
-2. Severity change 포함 proposal은 high confidence 필요 (Rule 3)
-3. Responsive-critical 룰: contradictory evidence (성공/실패 혼재)
-4. Converter가 거의 모든 룰을 LOW impact 평가 → underscored 근거 약함
+**Why 0 score changes**:
+1. First calibration — only 1-2 evidence cases per rule (Rule 1 threshold not met)
+2. Proposals including severity changes require high confidence (Rule 3)
+3. Responsive-critical rules: contradictory evidence (mixed success/failure)
+4. Converter rated nearly all rules as LOW impact → weak underscored justification
 
-**발견된 설계 이슈**: Critic의 contradictory evidence 처리가 과도하게 보수적. "모순 = reject"가 아니라 성공/실패 비율로 기대 difficulty를 계산해야 함. 예: 3/8 성공 → ~60% 확률로 responsive 실패 → difficulty "moderate-hard" 범위.
+**Design issue discovered**: Critic's contradictory evidence handling is overly conservative. "Contradiction = reject" should instead compute expected difficulty from success/failure ratio. E.g., 3/8 success → ~60% probability of responsive failure → difficulty "moderate-hard" range.
 
-**Hover 실험 재확인**: ablation 결과 AI는 hover 데이터 없으면 :hover를 아예 생성하지 않음 (3 fixtures, 0 hover CSS rules). 캘리브레이션에 hover 비교 불필요.
+**Hover experiment reconfirmed**: Ablation results show AI generates zero :hover CSS rules without hover data (3 fixtures, 0 hover CSS rules). No hover comparison needed in calibration.
 
 ## Remove CATEGORY_WEIGHT, keep original scores (PR [#201](https://github.com/let-sunny/canicode/pull/201), [#196](https://github.com/let-sunny/canicode/issues/196))
 
