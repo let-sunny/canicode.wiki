@@ -22,6 +22,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Subagent vs API](#subagent-vs-api-when-to-use-which-182) | 서브에이전트=토큰 측정 가능 but temperature 불가, API=재현성+배치 | 03-29 |
 | [Figma DS scores D — no adjustment](#figma-official-ds-scoring-d-grade--no-artificial-adjustment) | If score reasons are valid, don't flatter famous designs | 03-27 |
 | [Remove CATEGORY_WEIGHT](#remove-category_weight-keep-original-scores-pr-201-196) | 이중 가중 제거, score는 ablation 검증된 원래 값 유지 | 03-30 |
+| [Penalty → future bonus](#penalty-only--future-bonus-scoring-200-202) | 누락 vs 의도 구분 불가 → 감점 아닌 가산점으로 축적 | 03-30 |
 
 ---
 
@@ -480,3 +481,14 @@ app/figma-plugin/src/             ← CanICode.renderReportBody(data) → innerH
 **최종 결정**: weight를 score에 녹이는 대신, CATEGORY_WEIGHT 자체를 제거. score는 ablation 실험으로 이미 검증된 원래 값을 유지. 카테고리는 리포트 그룹핑 태그로만 사용.
 
 **Rationale**: CATEGORY_WEIGHT는 "카테고리 중요도 차이"를 표현하려 했지만, 실제로는 score 자체가 이미 ablation delta로 중요도를 반영하고 있었음. 이중 가중은 `DIFFICULTY_SCORE_RANGES` 검증도 불가능하게 만듦 (raw score vs effective score 불일치, 일치율 42%).
+
+## Penalty-only → future bonus scoring ([#200](https://github.com/let-sunny/canicode/issues/200), [#202](https://github.com/let-sunny/canicode/issues/202))
+
+**발견**: AI 구현 인터뷰에서 "있으면 AI 토큰 소비가 크게 줄어드는 신호"들이 다수 발견됨 (textAutoResize 명시, 텍스트 스타일 적용, hidden 노드 의도 이름 등). 하지만 감점 룰로는 만들 수 없음 — Figma 응답만으로는 설정 누락인지 의도된 것인지 구분 불가. false positive 폭탄.
+
+**결정**: 이 신호들을 감점이 아닌 **가산점(bonus) 체계** 후보로 축적. 현재는 백로그([#202](https://github.com/let-sunny/canicode/issues/202))로 관리하고, 후보가 충분히 쌓이고 유의미한 차별화가 가능해지면 bonus scoring 추가.
+
+**원칙**:
+- 감점(penalty): "이게 있으면 구현이 어렵다" — 디자인 결함 감지
+- 가산점(bonus): "이게 있으면 구현이 쉬워진다" — 디자인 품질 보상
+- 이미 감점으로 커버되는 신호(예: Variable 바인딩 → `raw-value` 룰)는 보너스에서 제외하여 이중 계산 방지
