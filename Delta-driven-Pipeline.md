@@ -73,6 +73,7 @@ Each run creates a self-contained directory: `logs/calibration/<fixture>--<times
 | `gaps.json` | Pixel gap analysis (full tier only) |
 | `proposed-rules.json` | List of ruleIds proposed for debate (written by Evaluator) |
 | `critic-evidence.json` | Gathered evidence for Critic (impact assessments, gaps, prior evidence) |
+| `converter-assessment.json` | Converter's ruleImpactAssessment + uncoveredStruggles (merged into conversion.json by orchestrator) |
 | `debate.json` | Critic + Arbitrator decisions |
 | `activity.jsonl` | Agent step-by-step timeline |
 | `summary.md` | Human-readable summary |
