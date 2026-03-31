@@ -24,6 +24,28 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Remove CATEGORY_WEIGHT](#remove-category_weight-keep-original-scores-pr-201-196) | Remove double-weighting, keep ablation-validated scores | 03-30 |
 | [Penalty → future bonus](#penalty-only--future-bonus-scoring-200-202) | Can't distinguish omission vs intent → accumulate as bonus, not penalty | 03-30 |
 | [minor → semantic](#rename-category-minor--semantic-200) | "minor" contradicts elevated severity — rename to match content | 03-30 |
+| [Scoring: accuracy vs efficiency?](#should-scoring-separate-pixel-accuracy-from-token-efficiency-215) | Grade D but 95% pixel match — is the grade misleading? | 03-31 |
+
+---
+
+# 2026-03-31
+
+## Should scoring separate pixel accuracy from token efficiency? ([#215](https://github.com/let-sunny/canicode/issues/215))
+
+**Status**: Open
+
+**Context**: The 2026-03-31 calibration revealed a 26-44pp gap between analysis grade (D, 51-61%) and actual pixel similarity (78-97%). Designs that AI can implement near-perfectly still receive low grades because token-management (raw-value: 17%) and interaction (39%) categories dominate the score despite having zero pixel impact. Strip ablation confirms: component-references and variable-references strips show 0pp pixel delta but 7-13% token reduction.
+
+**Options**:
+- A) Separate scores — pixel accuracy (primary grade) + token efficiency (secondary indicator)
+- B) Weighted categories — increase pixel-critical weight, decrease token-management
+- C) Status quo — D is correct; AI-friendliness includes efficiency, not just accuracy
+
+**Arguments for separation**: Users see "Grade D" and think "AI can't implement this" when reality is 95% pixel match. The grade is misleading for the primary use case (can AI reproduce this design?).
+
+**Arguments for status quo**: canicode's goal is "zero unnecessary AI token cost." Teams with 300+ node pages care about token budget. A design with 39 raw values IS more expensive to implement repeatedly, even if the first render looks fine.
+
+**Decision**: Pending discussion in [#215](https://github.com/let-sunny/canicode/issues/215).
 
 ---
 
