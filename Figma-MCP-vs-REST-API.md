@@ -40,6 +40,30 @@ When canicode scored the same design via both paths:
 
 MCP reinterprets and simplifies the design structure, making it unsuitable for structural analysis. Issues like missing auto-layout, inconsistent spacing, or non-componentized elements are invisible when internals are collapsed.
 
+### Early Validation: Side-by-Side Analysis (v0.8.2)
+
+Before the large-scale Experiment 03, we ran a small side-by-side test on a simple Frame design (node `127:2`). Both paths gave the same overall grade (C, 67%), but **issue counts differed**: MCP found 5 issues, CLI found 6.
+
+**The missing issue — a `raw-color` false negative**:
+
+Figma MCP's `get_design_context` generates intermediate React+Tailwind code. During that generation, `#ffffff` was mapped to Tailwind's `bg-white` class. canicode then saw a named color (`bg-white`) instead of the raw hex value (`#ffffff`) and skipped the `raw-color` rule — a false negative caused by an intermediate transformation layer.
+
+**Data flow comparison**:
+
+```
+CLI path:
+  Figma Design → REST API (raw node data) → canicode → 6 issues ✓
+
+MCP path:
+  Figma Design → get_metadata (XML)
+               → get_design_context (React+Tailwind, ⚠️ #ffffff → bg-white here)
+               → canicode → 5 issues (1 false negative)
+```
+
+**Broader implication**: Any intermediate code-generation layer (Figma MCP, design-to-code tools) may transform raw design values before analysis reaches them. Token-related issues like `raw-color` are particularly vulnerable because color mapping is a common transformation step.
+
+*Early comparison data from docs/MCP-VS-CLI.md (v0.8.2, 2026-03-22). Large-scale validation in [Experiment 03](Experiment-03-input-comparison).*
+
 ## Decision: REST API as Primary Data Source
 
 Based on these findings (PR #125, March 2026):
