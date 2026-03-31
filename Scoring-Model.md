@@ -1,5 +1,5 @@
 canicode scores designs on a 0-100% scale across 6 categories:
-**pixel-critical**, **responsive-critical**, **code-quality**, **token-management**, **minor**, **interaction**.
+**pixel-critical**, **responsive-critical**, **code-quality**, **token-management**, **interaction**, **semantic**.
 
 # What the Score Measures
 
@@ -7,16 +7,16 @@ The score reflects **how well AI can implement this design** — combining pixel
 
 Empirical validation (ablation experiments, 270+ node fixtures, mapped to current categories):
 
-| Category | Weight | Ablation finding | Empirical rank |
-|---|---|---|---|
-| **responsive-critical** | 3.0 | ΔV -32%p at different viewport (structure strip) | **#1 — dominant** |
-| **pixel-critical** | 2.5 | ΔV -10%p when auto-layout stripped | **#2** |
-| **code-quality** | 1.0 | ΔV ≈ 0%, but CSS classes -8~15% (component strip) | #3 |
-| **token-management** | 1.0 | ΔV -4%p when tokens stripped | #4 |
-| **interaction** | 0.5 | Not measurable with static strip experiments | #5 |
-| **minor** | 0.3 | ΔV < 2% (naming strip) | #6 |
+| Category | Ablation finding | Empirical rank |
+|---|---|---|
+| **responsive-critical** | ΔV -32%p at different viewport (structure strip) | **#1 — dominant** |
+| **pixel-critical** | ΔV -10%p when auto-layout stripped | **#2** |
+| **code-quality** | ΔV ≈ 0%, but CSS classes -8~15% (component strip) | #3 |
+| **token-management** | ΔV -4%p when tokens stripped | #4 |
+| **interaction** | Not measurable with static strip experiments | #5 |
+| **semantic** | ΔV < 2% (naming strip) | #6 |
 
-Weights from `CATEGORY_WEIGHT` in `scoring.ts`. See [experiments](https://github.com/let-sunny/canicode/wiki) for full data.
+See [experiments](https://github.com/let-sunny/canicode/wiki) for full data.
 
 # How Scores Are Calculated
 
@@ -24,31 +24,34 @@ Each category score combines two signals:
 
 ## 1. Density (70% weight)
 
-Measures issue volume relative to design size.
+Measures issue volume relative to design size, with **sqrt damping** per rule ([#227](https://github.com/let-sunny/canicode/pull/227)).
 
 ```
+weighted_issues = sum(|score| × sqrt(count)) for each triggered rule
 density_score = 100 - (weighted_issues / node_count) * 100
 ```
 
-Issues are weighted by their calibrated per-rule score (`calculatedScore` from rule-config.ts), which incorporates both the base score and depth weight.
+Same rule triggered N times contributes `|score| × sqrt(N)` instead of `|score| × N`. Rationale: 79 raw-value issues represent one systemic problem, not 79× the difficulty. At low counts sqrt ≈ linear (sqrt(1)=1, sqrt(4)=2), preserving sensitivity for rare issues. At high counts the curve flattens — diminishing marginal impact.
 
 ## 2. Diversity (30% weight)
 
-Measures how many different rule types triggered, weighted by per-rule score magnitude.
+Measures how many different rule types triggered, weighted by per-rule base score magnitude.
 
 ```text
 diversity_ratio = sum(|score| of triggered rules) / sum(|score| of all category rules)
 diversity_score = (1 - diversity_ratio) * 100
 ```
 
-Each triggered rule contributes its absolute `score` value (from `rule-config.ts`), not a flat count. A rule with score -10 penalizes diversity more than one with score -1. This prevents a single concentrated high-impact problem from getting a misleadingly high diversity score.
+Each triggered rule contributes its absolute `score` value (from `rule-config.ts`), not a flat count. A rule with score -10 penalizes diversity more than one with score -1. Diversity uses base score intentionally — it measures "what types of problems exist", not "where they occur". Depth weight affects density (volume penalty) but not diversity (breadth penalty).
 
 ## Combined Score
 
 ```
 category_score = density * 0.7 + diversity * 0.3
-overall_score  = weighted average of all 6 category scores (CATEGORY_WEIGHT in scoring.ts)
+overall_score  = simple average of all 6 category scores
 ```
+
+Category weights were removed in [#196](https://github.com/let-sunny/canicode/issues/196) — category importance is already encoded in per-rule scores (pixel-critical -10 vs semantic -1), so per-category weighting was redundant.
 
 # Severity Levels
 
@@ -73,21 +76,6 @@ overall_score  = weighted average of all 6 category scores (CATEGORY_WEIGHT in s
 
 Minimum score is **5%**. Any Figma file with visible nodes provides some structural information.
 
-# Category Weights
-
-Weights are set empirically from ablation data (`CATEGORY_WEIGHT` in `scoring.ts`):
-
-| Category | Weight |
-|---|---|
-| responsive-critical | 3.0 |
-| pixel-critical | 2.5 |
-| code-quality | 1.0 |
-| token-management | 1.0 |
-| interaction | 0.5 |
-| minor | 0.3 |
-
-Structure-related categories (pixel-critical, responsive-critical) are weighted highest based on measured impact on pixel accuracy.
-
 # Calibration
 
 Rule scores are continuously refined through two methods:
@@ -97,21 +85,20 @@ Rule scores are continuously refined through two methods:
 The primary calibration pipeline — runs within Claude Code:
 
 1. Analyze a real Figma fixture
-2. Implement the entire design as one HTML page (Converter)
-3. Compare pixel-level accuracy against Figma screenshot (`visual-compare`)
-4. Analyze diff images to categorize pixel gaps (Gap Analyzer)
-5. 6-agent debate loop: Analysis → Converter → Gap Analyzer → Evaluation → Critic → Arbitrator
+2. Implement the entire design as one HTML page (Converter — HTML generation only)
+3. Orchestrator runs all measurements: `html-postprocess`, `visual-compare`, `code-metrics`, responsive comparison
+4. Strip ablation: 6 info types stripped → implement → measure similarity/token/CSS deltas
+5. Gap Analyzer examines diff images for pixel-level discrepancies
+6. Evaluation → Critic → Arbitrator debate loop
 
 Cross-run evidence accumulates in `data/calibration-evidence.json`. Score adjustments in `rule-config.ts` are always reviewed by the developer.
 
 ## 2. Ablation experiments
 
-Controlled experiments that measure the impact of each design category:
+Controlled experiments that measure the impact of removing specific design information:
 
-1. Create good/bad fixture pairs (each breaking exactly one category)
-2. Implement via AI and measure pixel accuracy
-3. Test at multiple viewports (375px, 500px) for responsive impact
-4. Compare input methods (design-tree vs raw JSON vs MCP)
+- **Strip experiments** (`run-strip.ts`): Remove one info type from design-tree → implement via API → render → compare
+- **Condition experiments** (`run-condition.ts`): Test specific conditions (size-constraints at expanded viewport, hover interaction data)
 
 Results are documented in the [Experiment Wiki](https://github.com/let-sunny/canicode/wiki).
 

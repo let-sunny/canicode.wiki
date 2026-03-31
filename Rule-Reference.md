@@ -42,7 +42,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 **Fix:** Use 'Hug' or 'Fill' for at least one axis. Both-axes FIXED → layout completely rigid; horizontal-only FIXED → width won't adapt to parent resize
 
-## `missing-size-constraint` (score: -5, risk)
+## `missing-size-constraint` (score: -8, risk)
 
 **Why:** Without min/max-width, AI has no bounds — generated code may collapse or stretch indefinitely
 
@@ -98,7 +98,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 # Token Management
 
-## `raw-value` (score: -3, missing-info)
+## `raw-value` (score: -4, missing-info)
 
 **Why:** Values without design tokens or variables must be reproduced exactly per node — one typo means a visible difference
 
@@ -149,7 +149,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 # Interaction
 
-## `missing-interaction-state` (score: -5, risk)
+## `missing-interaction-state` (score: -1, suggestion)
 
 **Why:** Interactive components without state variants force AI to guess hover/focus/disabled appearances — or skip them entirely
 

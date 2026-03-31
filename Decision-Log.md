@@ -25,6 +25,10 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Penalty → future bonus](#penalty-only--future-bonus-scoring-200-202) | Can't distinguish omission vs intent → accumulate as bonus, not penalty | 03-30 |
 | [minor → semantic](#rename-category-minor--semantic-200) | "minor" contradicts elevated severity — rename to match content | 03-30 |
 | [Scoring: accuracy vs efficiency?](#should-scoring-separate-pixel-accuracy-from-token-efficiency-215) | Grade D but 95% pixel match — is the grade misleading? | 03-31 |
+| [Sqrt damping for density](#sqrt-damping-for-density-scoring-227) | raw-value ×79 = 316 → 36 weight, prevents Grade D/F saturation | 03-31 |
+| [Interaction: -1 instead of disable](#interaction-score--1-instead-of-disabling-210) | No calibration metric → minimal score, not disable | 03-31 |
+| [Remove Rule Discovery pipeline](#remove-rule-discovery-pipeline-218) | Automated rule creation → manual implementation + calibration | 03-31 |
+| [Separate Converter from measurements](#separate-converter-from-measurements-218) | Converter generates HTML only, orchestrator runs all measurements | 03-31 |
 
 ---
 
@@ -46,6 +50,49 @@ Every major decision with context and rationale. For when you ask "why did we do
 **Arguments for status quo**: canicode's goal is "zero unnecessary AI token cost." Teams with 300+ node pages care about token budget. A design with 39 raw values IS more expensive to implement repeatedly, even if the first render looks fine.
 
 **Decision**: Pending discussion in [#215](https://github.com/let-sunny/canicode/issues/215).
+
+## Sqrt damping for density scoring ([#227](https://github.com/let-sunny/canicode/pull/227))
+
+**Problem**: Density scoring used linear weighting — each issue contributed `|score|` to the weighted sum. A rule triggering N times contributed N × |score|. This over-penalized designs with many instances of the same issue (e.g., raw-value ×79 = 316 weight), causing most real files to score Grade D/F with no differentiation.
+
+**After**: Same rule triggered N times contributes `|score| × sqrt(N)` instead of `|score| × N`. raw-value ×79 = 4 × sqrt(79) ≈ 36 instead of 316.
+
+**Rationale**: 79 raw-value issues represent one systemic problem, not 79× the difficulty. The first few occurrences identify the problem; subsequent ones have diminishing marginal impact. At low counts sqrt ≈ linear (sqrt(1)=1, sqrt(4)=2), preserving sensitivity for rare issues. At high counts the curve flattens — 79th occurrence adds ~0.2 vs 1st adding 4.
+
+**Result**: Real fixture scores spread across the full grade range instead of clustering at D/F.
+
+## Interaction score -1 instead of disabling ([#210](https://github.com/let-sunny/canicode/issues/210))
+
+**Problem**: `missing-interaction-state` had no valid calibration metric — strip ablation's token delta can't measure "AI guesses wrong hover style" cost. Original plan was to disable the rule entirely.
+
+**But**: Disabling both interaction rules removes the entire interaction category from the UI, breaking the 6-gauge grid layout (5 gauges in a 6-column grid looks unbalanced).
+
+**Decision**: Keep `missing-interaction-state` enabled at `score: -1, severity: suggestion`. The rule still fires and the interaction category stays visible. Score is minimal to reflect uncalibrated status. Once a proper calibration metric is found, the score can be raised via the normal calibration pipeline.
+
+**`missing-prototype`** remains disabled — fixture data doesn't include `interactionDestinations` ([#139](https://github.com/let-sunny/canicode/issues/139)).
+
+## Remove Rule Discovery pipeline ([#218](https://github.com/let-sunny/canicode/issues/218), PR [#220](https://github.com/let-sunny/canicode/pull/220))
+
+**Before**: `/add-rule` command with 5 subagents (Researcher → Designer → Implementer → Evaluator → Critic) + A/B visual validation + `data/discovery-evidence.json` accumulation.
+
+**After**: Removed entirely. New rules are implemented manually and validated via the calibration pipeline.
+
+**Rationale**: The automated pipeline was complex (5 agents, evidence accumulation, filtering) but never produced a rule that survived the full pipeline. Manual implementation is faster and produces higher-quality rules — the developer understands context better than a multi-agent chain. Calibration (`/calibrate-loop`) remains the validation mechanism.
+
+**Removed**: `/add-rule` command, 5 agent definitions, `discovery-evidence.json`, `discovery-prune-evidence`, `discovery-filter-evidence`, `rule-apply-decision`, `calibrate-collect-gap-evidence` CLI commands, related schemas/types/tests.
+
+## Separate Converter from measurements ([#218](https://github.com/let-sunny/canicode/issues/218), PR [#221](https://github.com/let-sunny/canicode/pull/221), [#222](https://github.com/let-sunny/canicode/pull/222))
+
+**Before**: Converter subagent did everything — generate HTML, run `visual-compare`, compute code-metrics, run responsive comparison, compute strip deltas, assemble `conversion.json`.
+
+**After**: Converter generates HTML only (baseline + 6 strip variants) + writes `converter-assessment.json` (ruleImpactAssessment, uncoveredStruggles). Orchestrator runs all measurements deterministically via CLI (`html-postprocess`, `visual-compare`, `code-metrics`) and assembles the final `conversion.json`.
+
+**Rationale**: Measurement is deterministic — same HTML + same screenshot = same similarity score. No LLM judgment needed. Moving measurements to the orchestrator:
+- Reduces Converter token consumption (no CLI output parsing)
+- Makes measurement reproducible (same CLI, same result)
+- Follows the "extract deterministic logic" principle from [#144](https://github.com/let-sunny/canicode/issues/144)
+
+**New CLI commands**: `html-postprocess` (sanitize + inject local fonts), `code-metrics` (htmlBytes, htmlLines, cssClassCount, cssVariableCount).
 
 ---
 
