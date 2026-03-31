@@ -3,6 +3,7 @@
 **Reference**
 - [Rule Reference](Rule-Reference)
 - [Scoring Model](Scoring-Model)
+- [Figma MCP vs REST API](Figma-MCP-vs-REST-API)
 
 **Pipeline**
 - [Calibration](Calibration)
