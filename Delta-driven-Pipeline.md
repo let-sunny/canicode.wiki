@@ -6,11 +6,11 @@ Two automated pipelines continuously improve canicode's analysis accuracy by mea
  Ablation experiments (one-time)
    Establish category weights + baseline signals
          ↓
- Calibration loop (per fixture)          Rule Discovery (planned)
-   Validate existing rule scores    ←→   Create new rules from gaps
-   data/calibration-evidence.json        data/discovery-evidence.json
-         ↓                                        ↓
- rule-config.ts updated                  New rule added to codebase
+ Calibration loop (per fixture)
+   Validate existing rule scores
+   data/calibration-evidence.json
+         ↓
+ rule-config.ts updated
 ```
 
 The key insight: **rules and scores should be empirically grounded**, not intuition-based. Calibration closes the feedback loop between "what we predict is hard" and "what actually causes pixel differences." Discovery will extend this by identifying gaps not covered by any existing rule.
