@@ -6,6 +6,7 @@
 - [Figma MCP vs REST API](Figma-MCP-vs-REST-API)
 
 **Pipeline**
+- [Round-Trip Integration](Round-Trip-Integration)
 - [Calibration](Calibration)
 - [Delta-driven Pipeline](Delta-driven-Pipeline)
 - [Decision Log](Decision-Log)
