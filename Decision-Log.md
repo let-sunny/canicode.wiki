@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [Round-trip pivot: lint > score](#round-trip-pivot-lint-items--scores-241) | Lint items are primary output (gotcha, annotation); scores become secondary (CI, report, web) | 04-09 |
 | [Project direction pivot](#project-direction-pivot-121) | "Help teams implement exactly as designed, zero unnecessary token cost" | 03-27 |
 | [design-tree > figma-raw](#design-tree--figma-raw--information-curation--information-abundance) | 94% vs 79% — curation beats abundance | 03-27 |
 | [Remove Figma MCP as analysis input](#remove-figma-mcp-as-analysis-input-not-canicode-mcp-server) | MCP returns 1 node vs CLI 291 — MCP analysis meaningless | 03-27 |
@@ -570,3 +571,35 @@ First full calibration run. First score validation after 16-rule / 6-category re
 **Problem**: `non-semantic-name` severity was elevated from `suggestion` → `risk` and score from -1 → -4 per interview findings. Category name "minor" implies low importance, contradicting the elevated severity.
 
 **Decision**: Rename "minor" → "semantic". All 3 rules are naming/semantics-related, so "semantic" accurately describes the category content. Also allows future expansion with other semantic-related rules.
+
+---
+
+# 2026-04-09
+
+## Round-trip pivot: lint items > scores ([#241](https://github.com/let-sunny/canicode/issues/241))
+
+**Trigger**: Figma × Anthropic livestream ([From Claude Code to Figma — and Back Again](https://fig-events.figma.com/claude-to-figma/), 2026-04) revealed that Figma MCP round-trip workflows lack quality gates. canicode's existing `analyze` and `visual-compare` fill exactly this gap.
+
+**Before**: Score/grade is the main output. Individual issues are supporting detail inside the HTML report.
+
+**After**: Individual lint items are the primary output — they feed gotcha generation (for code gen quality), Figma canvas annotations (for designer feedback), and iteration convergence (via visual-compare). Scores/grades become a secondary summary metric consumed by CI gates, reports, and web dashboards.
+
+**Output role map**:
+
+| Output | Before | After | Consumers |
+|--------|--------|-------|-----------|
+| Lint items (individual issues) | Report detail | **Primary** — gotcha conversion, Figma annotation, round-trip quality gate | MCP, Claude Code, Figma canvas |
+| Score/grade | Main value | **Summary metric** — at-a-glance status | CI ("fail if < B"), web app, report |
+| HTML report | Main channel | **Dashboard** — browsing, sharing | Web, Figma plugin |
+
+**Why lint > score**: In the round-trip, what matters is *which specific issues will degrade code generation* — not an aggregate number. A gotcha like "no auto-layout on this frame; infer flex direction from screenshot" directly improves the next code gen iteration. A grade of "C+" does not.
+
+**What doesn't change**:
+- Core goal ("implement exactly as designed, zero unnecessary token cost") — still valid
+- `analyze` engine, rules, scoring logic — all unchanged
+- Existing channels (report, web, plugin) — work as-is, no breaking changes
+- Scores are additive (new `gotchas[]` field), not replacement
+
+**Figma MCP Skills positioning**: canicode gotchas sit in the Skills hierarchy alongside `figma-use` (foundation skill). figma-use teaches "how to operate Figma"; canicode gotchas teach "what to watch out for in THIS specific design." They complement, not conflict.
+
+**Sub-issues**: #236 (pre-flight + gotcha), #237 (visual verify + iterate), #238 (Figma annotation), #239 (design-tree research), #240 (code→Figma research)
