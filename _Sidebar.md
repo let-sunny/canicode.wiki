@@ -5,8 +5,10 @@
 - [Scoring Model](Scoring-Model)
 - [Figma MCP vs REST API](Figma-MCP-vs-REST-API)
 
-**Pipeline**
+**Round-Trip**
 - [Round-Trip Integration](Round-Trip-Integration)
+
+**Pipeline**
 - [Calibration](Calibration)
 - [Delta-driven Pipeline](Delta-driven-Pipeline)
 - [Decision Log](Decision-Log)
