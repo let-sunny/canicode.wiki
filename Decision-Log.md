@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [Calibration pipeline: delegated → explicit orchestration](#calibration-pipeline-delegated--explicit-claude--p-orchestration-245) | TypeScript script with `claude -p` for judgment steps; parallel strip ablation; delete orchestrator.ts | 04-16 |
 | [Round-trip pivot: diagnosis + gotcha elicitation](#round-trip-pivot-diagnosis--gotcha-elicitation-241) | Diagnose + help write gotchas via survey; score = gotcha burden predictor; save as skill file | 04-09 |
 | [Project direction pivot](#project-direction-pivot-121) | "Help teams implement exactly as designed, zero unnecessary token cost" | 03-27 |
 | [design-tree > figma-raw](#design-tree--figma-raw--information-curation--information-abundance) | 94% vs 79% — curation beats abundance | 03-27 |
@@ -30,6 +31,28 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Interaction: -1 instead of disable](#interaction-score--1-instead-of-disabling-210) | No calibration metric → minimal score, not disable | 03-31 |
 | [Remove Rule Discovery pipeline](#remove-rule-discovery-pipeline-218) | Automated rule creation → manual implementation + calibration | 03-31 |
 | [Separate Converter from measurements](#separate-converter-from-measurements-218) | Converter generates HTML only, orchestrator runs all measurements | 03-31 |
+
+---
+
+# 2026-04-16
+
+## Calibration pipeline: delegated → explicit `claude -p` orchestration ([#245](https://github.com/let-sunny/canicode/issues/245))
+
+**Before**: Single Claude session orchestrates all subagents (`orchestrator.ts`). Context accumulates across steps, individual steps can't be retried, and flow logic lives in Claude's head rather than in visible code.
+
+**After**: TypeScript script (`scripts/calibrate.ts`) explicitly calls CLI commands for deterministic steps and `claude -p` for judgment steps (converter, gap-analyzer, critic, arbitrator). Strip ablation runs 7 parallel sessions.
+
+**Rationale**:
+- **Transparency**: Orchestration logic is in visible, reviewable TypeScript code instead of implicit in a prompt
+- **Debuggability**: Individual steps can be retried without re-running the entire pipeline
+- **Fresh context**: Each `claude -p` call starts with a clean context window — no accumulated noise from prior steps
+- **Per-step tracking**: Timing and artifacts tracked via `index.json` for each step
+
+**Key decisions**:
+- TypeScript for the orchestration script (reuses existing Zod schemas and types)
+- Strip ablation runs 7 parallel sessions (one per info type) for speed
+- Delete `orchestrator.ts` entirely — no backward compatibility layer
+- LLM agents used only for judgment steps (converter, gap-analyzer, critic, arbitrator); all deterministic steps run as plain CLI commands
 
 ---
 
