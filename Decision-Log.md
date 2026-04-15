@@ -646,3 +646,31 @@ canicode does NOT auto-generate gotchas. It **finds where gotchas are needed** a
 Figma MCP skills are not guaranteed to auto-load. The agent routes based on `description` field matching. How to ensure gotcha skill is read during code generation needs prototyping.
 
 **Sub-issues**: #236 (gotcha survey + skill storage), #238 (Figma annotation), #239 (design-tree research), #240 (code→Figma research), #242 (CLI reorganization)
+
+---
+
+## Automated development pipeline via harness (#247)
+
+**Date**: 2026-04-16
+**Status**: Planned
+**Trigger**: Calibration pipeline (#245) proved the pattern — CLI for deterministic steps, `claude -p` for judgment steps, `index.json` for state tracking. Apply the same pattern to automate feature development itself.
+
+### Decision
+
+Create `scripts/develop.ts` that takes a GitHub issue number and runs: Plan (task decomposition) → Implement → Test → Review → Fix → Verify → PR creation. Same harness pattern as `scripts/calibrate.ts`.
+
+### Why
+
+- Calibration pipeline (#245) validated the explicit orchestration pattern: each step is an independent `claude -p` session with fresh context, deterministic CLI for quality gates, `index.json` for resume
+- Feature development follows the same structure: judgment steps (design, implementation, review) + deterministic steps (lint, test, build, git)
+- The round-trip epic (#241) has multiple sub-issues (#236, #238, #242) that can serve as first customers for this pipeline
+
+### Key difference from calibration
+
+Calibration has a **fixed pipeline** (14 steps, same every time). Development has **variable steps** — the first `claude -p` (Plan) decomposes the issue into tasks, and the pipeline adapts. This makes the Plan step's judgment quality critical.
+
+### Open questions
+
+- How to pass sufficient context between independent `claude -p` sessions (CLAUDE.md + issue + previous step results)
+- Max retry count for Test → Fix loops
+- Whether to support multi-issue sequencing (like `calibrate-night` runs multiple fixtures)
