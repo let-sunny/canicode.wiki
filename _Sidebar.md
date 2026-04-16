@@ -26,3 +26,4 @@
 - [05b — Ablation Phase 2](Experiment-05b-ablation-phase2)
 - [06 — Calibration Data Validity](Experiment-06-calibration-data-validity)
 - [07 — Roundtrip E2E](Roundtrip-Experiment-2026-04-17)
+- [08 — Plugin API Capabilities](Plugin-API-Capability-Experiment-2026-04-17)
