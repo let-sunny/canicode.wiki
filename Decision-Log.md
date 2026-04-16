@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [True roundtrip: gotcha answers → Figma design](#true-roundtrip-gotcha-answers--figma-design-281) | gotcha 답변을 use_figma로 디자인에 적용 (속성 수정 8룰 + 구조 수정 4룰 + 어노테이션 4룰) | 04-17 |
 | [Calibration pipeline: delegated → explicit orchestration](#calibration-pipeline-delegated--explicit-claude--p-orchestration-245) | TypeScript script with `claude -p` for judgment steps; parallel strip ablation; delete orchestrator.ts | 04-16 |
 | [Round-trip pivot: diagnosis + gotcha elicitation](#round-trip-pivot-diagnosis--gotcha-elicitation-241) | Diagnose + help write gotchas via survey; score = gotcha burden predictor; save as skill file | 04-09 |
 | [Project direction pivot](#project-direction-pivot-121) | "Help teams implement exactly as designed, zero unnecessary token cost" | 03-27 |
@@ -31,6 +32,39 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Interaction: -1 instead of disable](#interaction-score--1-instead-of-disabling-210) | No calibration metric → minimal score, not disable | 03-31 |
 | [Remove Rule Discovery pipeline](#remove-rule-discovery-pipeline-218) | Automated rule creation → manual implementation + calibration | 03-31 |
 | [Separate Converter from measurements](#separate-converter-from-measurements-218) | Converter generates HTML only, orchestrator runs all measurements | 03-31 |
+
+---
+
+# 2026-04-17
+
+## True roundtrip: gotcha answers → Figma design ([#281](https://github.com/let-sunny/canicode/issues/281))
+
+**Before**: One-way flow — analyze → gotcha survey → answers passed as code generation context. Design itself never improves. Next time the same gotchas are needed again.
+
+**After**: True roundtrip — analyze → gotcha survey → answers applied back to Figma design via `use_figma` (Plugin API). Re-analyze passes without gotchas → clean code generation.
+
+**PoC results** (tested on [Simple Design System](https://www.figma.com/design/PUNBNLflVnbxKwCSSb6BvK/)):
+
+| Test | Plugin API | Result |
+|---|---|---|
+| Node name change | `node.name = "..."` | ✅ |
+| Auto-layout spacing | `node.itemSpacing = 24` | ✅ |
+| Variable binding | `node.setBoundVariable("itemSpacing", var)` | ✅ |
+| Sizing mode | `child.layoutSizingHorizontal = "FILL"` | ✅ |
+| Annotation (markdown) | `node.annotations = [{ labelMarkdown: "..." }]` | ✅ |
+| Revert all changes | Restore original values | ✅ |
+
+**Three strategies for 16 rules**:
+
+| Strategy | Rules | Method |
+|---|---|---|
+| Property modification (8) | naming ×3, spacing, raw-value, sizing ×2, auto-layout | `use_figma` direct property set |
+| Structural modification (4) | deep-nesting, missing-component, detached-instance, non-layout-container | `use_figma` after user confirmation |
+| Annotation (4) | absolute-position, variant-structure, interaction-state, prototype | `node.annotations` with gotcha answer |
+
+**Key insight**: Annotations serve as designer communication channel — issues that can't be auto-fixed get gotcha answers recorded directly on the Figma node. Designer sees them in Dev Mode without needing external docs.
+
+**Requirements**: Full seat + file edit permission for `use_figma`.
 
 ---
 
