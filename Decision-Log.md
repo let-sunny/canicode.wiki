@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [ADR-012: annotate-by-default, definition write opt-in](#adr-012-safer-write-default--annotate-by-default-definition-write-opt-in-295) | Instance-override throws route to annotation instead of propagating to source definition; definition write becomes opt-in per-run flag | 04-18 |
 | [True roundtrip: gotcha answers → Figma design](#true-roundtrip-gotcha-answers--figma-design-281) | gotcha 답변을 use_figma로 디자인에 적용 (속성 수정 8룰 + 구조 수정 4룰 + 어노테이션 4룰) | 04-17 |
 | [Calibration pipeline: delegated → explicit orchestration](#calibration-pipeline-delegated--explicit-claude--p-orchestration-245) | TypeScript script with `claude -p` for judgment steps; parallel strip ablation; delete orchestrator.ts | 04-16 |
 | [Round-trip pivot: diagnosis + gotcha elicitation](#round-trip-pivot-diagnosis--gotcha-elicitation-241) | Diagnose + help write gotchas via survey; score = gotcha burden predictor; save as skill file | 04-09 |
@@ -32,6 +33,28 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Interaction: -1 instead of disable](#interaction-score--1-instead-of-disabling-210) | No calibration metric → minimal score, not disable | 03-31 |
 | [Remove Rule Discovery pipeline](#remove-rule-discovery-pipeline-218) | Automated rule creation → manual implementation + calibration | 03-31 |
 | [Separate Converter from measurements](#separate-converter-from-measurements-218) | Converter generates HTML only, orchestrator runs all measurements | 03-31 |
+
+---
+
+# 2026-04-18
+
+## ADR-012: Safer write default — annotate by default, definition write opt-in ([#295](https://github.com/let-sunny/canicode/issues/295))
+
+**Before** (ADR-011, shipped in [#303](https://github.com/let-sunny/canicode/pull/303)): Three-tier write policy — scene write first → on override throw, propagate to source definition after one batch-level confirmation → annotate only on external-library / remote read-only failure. A single "yes" covers the whole batch, but the propagation set is not shown to the user ahead of time. [Experiment 10](https://github.com/let-sunny/canicode/wiki/Roundtrip-Experiment-2026-04-17) confirmed one definition write fans out to every non-overridden instance of that component in the file in a single readback cycle.
+
+**After** (ADR-012, [#304](https://github.com/let-sunny/canicode/pull/304)): Scene / instance-child write stays first. On override throws **or** silent-ignore paths, the default becomes annotate-the-scene-node. Definition writes become opt-in via a per-run flag (`allowDefinitionWrite`, default `false`) set by the orchestrator only for runs where the user has explicitly accepted the reshape-every-non-overridden-instance trade-off. Local components and external published libraries behave the same by default — removes the annotate-when-external / propagate-when-local asymmetry that #295 called hard to reason about.
+
+**Rationale**: canicode is positioned as a checker / linter-style tool. A missed fix (annotation on the scene node + no write) is recoverable in the next roundtrip pass. A mis-propagated definition edit requires the designer to manually revert in Figma and re-inspect every instance. Batch-level confirmation never surfaces the propagation set, so "yes" means "yes, I trust the tool" rather than "yes, I accept reshaping these N instances." Flipping the default keeps the safe path safe and makes the powerful path something a user opts into with eyes open.
+
+**Q1–Q5 resolved in-ADR** (all against Experiment 08/09/10 data already captured in ADR-011's Verification blocks — no new experiment required):
+
+- **Q1 Which properties accept instance overrides**: `itemSpacing`, `paddingTop/R/B/L`, alignment props, `cornerRadius`, `opacity`, `fills`, `layoutSizing*` accept direct writes on instance children. `minWidth` / `maxWidth` / `minHeight` / `maxHeight` throw — route to annotation under the new default. `layoutMode` has silent-ignore cases — also route to annotation. Variable binding via `setBoundVariable` bypasses the override gate entirely and is still attempted **before** annotation whenever the answer names a token, so bound-variable answers apply as before; only raw-value answers on the ❌ subset land as annotations.
+- **Q2 Confirmation granularity**: per-run flag for v1, not per-rule or per-instance. `use_figma` runs one JavaScript batch and cannot pause mid-batch for user input — per-instance prompting is infeasible without splitting the batch (explicitly out of scope per #295). Per-rule tables are a plausible v2 once opt-in usage data exists.
+- **Q3 Fallback annotation UX**: `labelMarkdown` names the source component (`instanceContext.sourceComponentName`) and states the recommended target (e.g. *"Apply `itemSpacing: 16` on the source component **Card** to share across all instances."*). Exact propagation counts are a stretch goal — walking every instance of a component in-file is not free in a batch and we lack measured cost data.
+- **Q4 Library vs local default**: same default for both. ADR-011 required the asymmetry only because the external path was physically blocked by remote read-only errors; unifying under annotate-by-default removes the split-brain.
+- **Q5 Rules that keep propagating**: defer. `non-semantic-name` is the strongest candidate (low visual risk, high automation value, renamed component obvious in layer tree), but a per-rule table before v1 opt-in usage data would be premature.
+
+**Docs-only scope**: PR #304 ships only the ADR + a one-line SKILL.md callout retitle. The actual flag wiring, three-tier prose flip, and `resolveGotchaApplyTarget` rename ship in a follow-up issue opened after ADR-012 lands. SKILL.md's three-tier policy prose intentionally stays aligned with current bundled-helper behavior until that atomic code+prose change ships — avoids the "doc says X, helper does Y" drift that motivated #303.
 
 ---
 
