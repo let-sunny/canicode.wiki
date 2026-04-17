@@ -56,6 +56,8 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 **Docs-only scope**: PR #304 ships only the ADR + a one-line SKILL.md callout retitle. The actual flag wiring, three-tier prose flip, and `resolveGotchaApplyTarget` rename ship in a follow-up issue opened after ADR-012 lands. SKILL.md's three-tier policy prose intentionally stays aligned with current bundled-helper behavior until that atomic code+prose change ships — avoids the "doc says X, helper does Y" drift that motivated #303.
 
+**Implementation follow-up**: [#305](https://github.com/let-sunny/canicode/issues/305) tracks the four deferred items — `allowDefinitionWrite` option on `applyWithInstanceFallback` (default `false`), atomic SKILL.md three-tier prose flip + bundled-helper update, `resolveGotchaApplyTarget.shouldPreferDefinitionForLayoutProps` rename/demote to opt-in-hint semantics, telemetry counter for skipped definition writes. #295 closed on 2026-04-18 after #305 was opened — the discussion role is complete; the implementation lives in #305.
+
 ---
 
 # 2026-04-17
