@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [ADR-014: npm-bundled skill distribution](#adr-014-skill-distribution-via-npm-package--explicit-canicode-init-install-318319) | Skills ship inside the npm package; `canicode init` installs them into the user's `.claude/skills/`; no marketplace, no postinstall hook | 04-18 |
 | [ADR-012: annotate-by-default, definition write opt-in](#adr-012-safer-write-default--annotate-by-default-definition-write-opt-in-295) | Instance-override throws route to annotation instead of propagating to source definition; definition write becomes opt-in per-run flag | 04-18 |
 | [True roundtrip: gotcha answers → Figma design](#true-roundtrip-gotcha-answers--figma-design-281) | gotcha 답변을 use_figma로 디자인에 적용 (속성 수정 8룰 + 구조 수정 4룰 + 어노테이션 4룰) | 04-17 |
 | [Calibration pipeline: delegated → explicit orchestration](#calibration-pipeline-delegated--explicit-claude--p-orchestration-245) | TypeScript script with `claude -p` for judgment steps; parallel strip ablation; delete orchestrator.ts | 04-16 |
@@ -37,6 +38,24 @@ Every major decision with context and rationale. For when you ask "why did we do
 ---
 
 # 2026-04-18
+
+## ADR-014: Skill distribution via npm package + explicit `canicode init` install ([#318](https://github.com/let-sunny/canicode/issues/318) / [#319](https://github.com/let-sunny/canicode/issues/319))
+
+**Before**: Claude Code skill files lived only inside the canicode repo at `.claude/skills/`. The README install section instructed users to manually `cp -r .claude/skills/canicode ~/.claude/skills/` to register the lightweight wrapper skill, and the more capable `canicode-roundtrip` skill was effectively unreachable for end users — it was never copied or documented as part of setup. Token configuration was a separate step.
+
+**After**: Single command — `npx canicode init --token figd_xxx` — saves the Figma MCP token and installs all three skills (`canicode-roundtrip`, `canicode-gotchas`, `canicode`) into the user's `.claude/skills/` directory. Flags: `--global` (install to `~/.claude/skills/` instead of the project-local `./.claude/skills/`), `--no-skills` (preserve the pre-#318 token-only behavior), `--force` (overwrite existing skill files without prompting). The skill files (including `canicode-roundtrip`'s `SKILL.md` + `helpers.js`) are bundled inside the published npm tarball via `package.json`'s `files` array.
+
+**Rationale**:
+- **Auto-discovery scope** — Claude Code only scans `<project>/.claude/skills/` and `~/.claude/skills/`; files under `node_modules/canicode/skills/` are invisible. Installation has to land skills in one of the two scanned directories.
+- **No marketplace exists** — there is no first-party Claude Code skill marketplace today. npm is already where canicode users install canicode itself, so bundling skills alongside the package removes a whole second distribution channel.
+- **Postinstall is a security / UX antipattern** — a postinstall hook would silently write files outside the package on every `npm install`, which users cannot meaningfully audit and which surprises CI environments expecting `npm install` to be side-effect-free outside `node_modules`.
+- **Explicit init = user-initiated + idempotent** — `canicode init` only runs when the user asks, prints what it is about to install, and can be re-run safely (`--force` to overwrite). Upgrades after a `canicode` release are just a second `canicode init` invocation.
+
+**Implementation**: [#318](https://github.com/let-sunny/canicode/issues/318) ships the CLI, build, README, and bundled skill files. [#319](https://github.com/let-sunny/canicode/issues/319) (this entry's companion) ships ADR-014, the Decision Log entry, and the new Wiki [Setup](Setup) page.
+
+**Canonical record**: [ADR-014 in `.claude/docs/ADR.md`](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md#adr-014-skill-distribution-via-npm-package--explicit-canicode-init-install) — single-source-of-truth for the decision; this Decision Log entry is the chronological pointer.
+
+---
 
 ## ADR-012: Safer write default — annotate by default, definition write opt-in ([#295](https://github.com/let-sunny/canicode/issues/295))
 

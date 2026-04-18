@@ -1,5 +1,8 @@
 **[Home](Home)**
 
+**Getting Started**
+- [Setup](Setup)
+
 **Reference**
 - [Rule Reference](Rule-Reference)
 - [Scoring Model](Scoring-Model)

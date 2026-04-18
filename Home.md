@@ -1,5 +1,6 @@
 Measuring AI implementation quality of Figma designs through controlled experiments.
 
+**[Setup](Setup)** — Install and configure canicode (CLI, MCP token, Claude Code skills)
 **[Decision Log](Decision-Log)** — Every major decision with context and rationale
 **[Rule Reference](Rule-Reference)** — Complete detection conditions, subTypes, and exemptions for all 16 rules
 **[Scoring Model](Scoring-Model)** — How scores are calculated, severity levels, grade thresholds
