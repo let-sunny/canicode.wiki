@@ -4,6 +4,9 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [Predict-the-fallback design pattern](#predict-the-fallback-design-pattern--probedefinitionwritability-357) | Pre-flight probe mirrors runtime fallback so the picker can't promise something the runtime would silently rewrite to annotation; avoids "I opted in, why did I get annotations?" | 04-20 |
+| [Identity copy: "Score" → "Lint and roundtrip"](#identity-copy-score--lint-and-roundtrip-package--readme--repo-description) | Drops score-centric framing from package description, README Step 4, and GitHub repo description; aligns external surface with the post-roundtrip direction | 04-20 |
+| [Probe gate: assert from evidence, not absence](#probe-gate-assert-missing-variant-from-evidence-not-absence-354) | `missing-interaction-state` now requires positive data evidence; absence of `componentPropertyDefinitions` AND absence from `componentDefinitions` → unknown verdict, skip | 04-20 |
 | [ADR-015: gotcha SKILL.md lifecycle](#adr-015-gotchas-skillmd-lifecycle--workflow-at-top-accumulating-per-design-sections-340--346) | One-file `canicode-gotchas/SKILL.md` with frozen workflow region on top + numbered per-design sections appended below; replaces the destructive overwrite contract | 04-19 |
 | [Onboarding execution test on v0.10.0](#onboarding-execution-test-on-v0100--4-frictions-filed-332) | Dual-agent methodology surfaced 4 first-run frictions (#338 npx, #339 MCP restart, #340 skill overwrite, #341 grade-only message); all filed for 0.10.1 | 04-19 |
 | [ADR-014: npm-bundled skill distribution](#adr-014-skill-distribution-via-npm-package--explicit-canicode-init-install-318319) | Skills ship inside the npm package; `canicode init` installs them into the user's `.claude/skills/`; no marketplace, no postinstall hook | 04-18 |
@@ -36,6 +39,56 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Interaction: -1 instead of disable](#interaction-score--1-instead-of-disabling-210) | No calibration metric → minimal score, not disable | 03-31 |
 | [Remove Rule Discovery pipeline](#remove-rule-discovery-pipeline-218) | Automated rule creation → manual implementation + calibration | 03-31 |
 | [Separate Converter from measurements](#separate-converter-from-measurements-218) | Converter generates HTML only, orchestrator runs all measurements | 03-31 |
+
+---
+
+# 2026-04-20
+
+Three decisions shipped in [v0.10.3](Release-0.10.3) — all fed by the v0.10.2 onboarding regression walkthrough ([#342](https://github.com/let-sunny/canicode/issues/342)).
+
+## Predict-the-fallback design pattern — `probeDefinitionWritability` ([#357](https://github.com/let-sunny/canicode/issues/357))
+
+**Before**: The Definition-write picker presented "annotate vs propagate" as an open binary, then the runtime fallback in `applyWithInstanceFallback` quietly rewrote propagate-on-remote-source to annotate when the live `getMainComponentAsync()` returned `remote === true` (Experiment 10) or `null` (Experiment 11). The user had no way to know which branch they were about to land in. Live walkthrough on Simple Design System (Community) under v0.10.2 surfaced the failure mode: the user opted in, every write fell through to annotation, the close message read like the opt-in had been ignored.
+
+**After**: A read-only pre-flight `probeDefinitionWritability(questions)` runs in a small `use_figma` batch BEFORE the picker is shown. It walks every distinct `sourceChildId` once and classifies it using the *same* writability detection as the runtime fallback — so the probe verdict and the runtime behaviour cannot diverge. Three branches feed the picker:
+- **`allUnwritable === true`** → drop the opt-in option entirely, offer "annotate / cancel".
+- **`partiallyUnwritable === true`** → show the split count and the unwritable source names, then ask for confirm.
+- **neither** → existing picker prose.
+
+**Rationale**: The pattern worth recording is *"if a runtime path silently rewrites a user choice, predict the rewrite up-front and hide the option that wouldn't survive."* The picker is the contract; the runtime fallback exists for inflight writes mid-batch (e.g. one source flips remote during a long batch), not for upgrading silent rewrites into the user-visible flow. This also retroactively justifies why the runtime fallback in [ADR-011](#adr-011-three-tier-write-policy--orchestrator-confirms-once-helper-stays-quiet-shipped-in-303--ships-in-310) and [ADR-012](#adr-012-safer-write-default--annotate-by-default-definition-write-opt-in-295) was always a *fallback*, never a primary path — a primary path always asks first.
+
+**Implementation**: [#361](https://github.com/let-sunny/canicode/pull/361) added the helper (TS source + bundled `helpers.js` IIFE export), 9 unit tests covering all branches + dedup-by-`sourceChildId` + name-dedup-for-picker-copy + first-seen ordering, and the SKILL.md picker prose for both new branches. Available as `CanICodeRoundtrip.probeDefinitionWritability(questions)` inside any `use_figma` batch.
+
+**Crossref**: Mirrors the runtime detection in `apply-with-instance-fallback.ts` exactly (Experiment 10 `mainComponent.remote === true`, Experiment 11 `mainComponent === null`) — drift would re-introduce the "I opted in, why did I get annotations?" failure mode this decision was meant to remove. Locked by tests on both sides of the mirror.
+
+---
+
+## Identity copy: "Score" → "Lint and roundtrip" (package + README + repo description)
+
+**Before**: External-facing surfaces still introduced canicode as "Score your Figma designs with AI-calibrated rules" (`package.json`) and "Analyze Figma designs for development & AI readiness. 16 rules, density-based scoring (S~F), HTML reports..." (GitHub repo description). README Step 4 said "verify the grade improved." All three were holdovers from the pre-roundtrip identity (lint > score, [Round-Trip Pivot](#round-trip-pivot-diagnosis--gotcha-elicitation-241) on 2026-04-09, [ADR-013](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md#adr-013-canicode-as-design-augmentation--code-generation-belongs-to-figma-implement-design) on 2026-04-17). The internal direction had moved; the marketing copy hadn't followed.
+
+**After**: All three surfaces now lead with roundtrip framing.
+- `package.json` description: `"Lint Figma designs for AI code-gen and roundtrip the answers back into the file. CLI + MCP server."`
+- README Step 4: *"Re-analyze — verify the gotchas were addressed (grade movement is a side-effect)."*
+- GitHub repo description: `"Lint Figma designs for AI code-gen and roundtrip the answers back into the file. Diagnose gotchas, capture answers from the designer, write fixes back via the Figma Plugin API, then hand off to figma-implement-design. CLI + MCP server + Claude Code skills."*
+
+**Rationale**: Same framing as the [ADR-012](#adr-012-safer-write-default--annotate-by-default-definition-write-opt-in-295) wrap-up rubric ([#341](https://github.com/let-sunny/canicode/issues/341), [#352](https://github.com/let-sunny/canicode/issues/352)) — the value canicode delivers is the gotcha-answer carry into code-gen, not score movement. Score still appears (as a footnote in close messages, as `latestRelease`'s detail), but it stops being the headline. Out-of-scope for this round: changing the npm keywords or the "16 rules, scoring (S~F)" repo Topics — those are infra metadata, not product positioning.
+
+**Implementation**: [#362](https://github.com/let-sunny/canicode/pull/362) (the v0.10.3 release PR) bundled the package + README change with the version bump in one commit so the npm description shipping for 0.10.3 already matches the new identity.
+
+---
+
+## Probe gate: assert missing variant from evidence, not absence ([#354](https://github.com/let-sunny/canicode/issues/354))
+
+**Before**: `missing-interaction-state` fired on any INSTANCE whose master had no `state` variant axis visible. But the Figma REST API does not consistently mirror `componentPropertyDefinitions` onto deeply-nested INSTANCE children, and `context.file.componentDefinitions` only contains masters the loader actually fetched — external-library masters stay null even after extra component-definition passes. When BOTH paths were empty, the rule was asserting a missing variant from the absence of evidence. Live regression on Simple Design System surfaced a State=Disabled instance where the rule false-positived on a master that already had the disabled variant.
+
+**After**: A new helper `canDetermineVariants(node, context)` runs at the top of `missingInteractionStateCheck` and returns `false` when the node is an INSTANCE with neither own `componentPropertyDefinitions` nor a fetched master in `context.file.componentDefinitions`. The verdict is treated as unknown and the rule skips that node. COMPONENT nodes are special-cased — a COMPONENT IS the master, so absence of propDefs on a COMPONENT is itself meaningful evidence (designer never added variants), and the rule still fires.
+
+**Rationale**: This is the lint-vs-score framing playing out in rule logic. A false-positive in lint mode is a worse failure than a missed flag — the user has to prove the rule wrong against a master they may not even own. The data-availability gate moves the rule from "fire by default" to "fire only when we can see what we're asserting against."
+
+**Implementation**: [#358](https://github.com/let-sunny/canicode/pull/358) shipped the gate with 3 new test cases (the #354 repro, a regression guard for the positive path, and an empty-propDefs edge case) and updated 5 existing tests to seed the master into `componentDefinitions` (because pre-#354 they relied on the rule firing without that seed).
+
+**Pattern note**: Same shape as the predict-the-fallback decision above — both are about *adding evidence requirements before asserting*. Worth watching whether other rules (`missing-component`, `low-component-coverage`) have similar absence-of-evidence assertions that should be gated.
 
 ---
 

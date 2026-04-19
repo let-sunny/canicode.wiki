@@ -3,6 +3,9 @@
 **Getting Started**
 - [Setup](Setup)
 
+**Releases**
+- [v0.10.3 — 2026-04-20](Release-0.10.3)
+
 **Reference**
 - [Rule Reference](Rule-Reference)
 - [Scoring Model](Scoring-Model)
