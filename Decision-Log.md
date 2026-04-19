@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [ADR-015: gotcha SKILL.md lifecycle](#adr-015-gotchas-skillmd-lifecycle--workflow-at-top-accumulating-per-design-sections-340--346) | One-file `canicode-gotchas/SKILL.md` with frozen workflow region on top + numbered per-design sections appended below; replaces the destructive overwrite contract | 04-19 |
 | [Onboarding execution test on v0.10.0](#onboarding-execution-test-on-v0100--4-frictions-filed-332) | Dual-agent methodology surfaced 4 first-run frictions (#338 npx, #339 MCP restart, #340 skill overwrite, #341 grade-only message); all filed for 0.10.1 | 04-19 |
 | [ADR-014: npm-bundled skill distribution](#adr-014-skill-distribution-via-npm-package--explicit-canicode-init-install-318319) | Skills ship inside the npm package; `canicode init` installs them into the user's `.claude/skills/`; no marketplace, no postinstall hook | 04-18 |
 | [ADR-012: annotate-by-default, definition write opt-in](#adr-012-safer-write-default--annotate-by-default-definition-write-opt-in-295) | Instance-override throws route to annotation instead of propagating to source definition; definition write becomes opt-in per-run flag | 04-18 |
@@ -39,6 +40,24 @@ Every major decision with context and rationale. For when you ask "why did we do
 ---
 
 # 2026-04-19
+
+## ADR-015: Gotchas SKILL.md lifecycle — workflow at top, accumulating per-design sections ([#340](https://github.com/let-sunny/canicode/issues/340) / [#346](https://github.com/let-sunny/canicode/pull/346))
+
+**Before**: `canicode-roundtrip` Step 3 wrote gotcha answers to `.claude/skills/canicode-gotchas/SKILL.md` with the explicit instruction *"Always overwrite any existing file — each run produces a fresh file"*. The overwrite destroyed the workflow region installed by `canicode init`, so `/canicode-gotchas <new-url>` re-invocation broke (Claude loaded stale per-design answers as the workflow), multi-design history was unsupported, and recovery required re-running `canicode init`. Live repro on Experiment 09 — fresh Claude correctly diagnosed the broken state and surfaced a 3-option recovery menu.
+
+**After**: One file with two regions separated by the `# Collected Gotchas` heading. The frontmatter + workflow prose above that heading is the skill loader contract — written once by `canicode init` and never modified by `/canicode-gotchas` or `/canicode-roundtrip` runs. Per-design gotcha answers live in numbered sections below, identified by a `Design key` bullet (`<fileKey>#<nodeId>` for Figma URLs; absolute fixture path otherwise). Re-running on the same design replaces that section in place (preserving its `#NNN` number). A different design appends a new section. No auto-prune — history grows until the user manually edits.
+
+**Rationale**:
+- **Single file (not per-design folders)** — keeps `canicode init` install simple, no folder enumeration, one audit surface. Per-design folders were rejected as too heavy.
+- **Append, not overwrite** — `/canicode-gotchas` re-invocation must keep working, multi-design history must accumulate, overwrite breaks both.
+- **Workflow at top, sections below** — workflow is the skill loader's contract; per-design data is payload. Same shape as `.claude/docs/ADR.md` itself, so the lookup pattern is familiar (`figma-implement-design` greps for the matching `## #NNN — …` section by `Design key`).
+- **Structural markers, not heading literals** — Step 4b detection keys off YAML frontmatter (discriminates pre-#340 clobber from valid installs) + `# Collected Gotchas` heading (discriminates post-#340 from older-workflow installs). Heading literals like `# Workflow` were rejected as fragile across SKILL.md revisions.
+
+**Implementation**: [#340](https://github.com/let-sunny/canicode/issues/340) tracked the design discussion. [#346](https://github.com/let-sunny/canicode/pull/346) shipped the upsert-by-designKey contract in both `canicode-gotchas/SKILL.md` (Step 4) and `canicode-roundtrip/SKILL.md` (Step 3) atomically with the bundled-helper rebuild, plus the ADR record itself. Recovery from a pre-#340 clobbered state is `canicode init --force` (no separate restore command — see ADR-014).
+
+**Canonical record**: [ADR-015 in `.claude/docs/ADR.md`](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md#adr-015-gotchas-skillmd-lifecycle--workflow-at-top-accumulating-per-design-sections) — single-source-of-truth for the decision; this Decision Log entry is the chronological pointer. (The ADR shipped originally as ADR-016 due to an off-by-one suggestion; renumbered to ADR-015 in [#347](https://github.com/let-sunny/canicode/pull/347) with no other downstream cleanup needed.)
+
+---
 
 ## Onboarding execution test on v0.10.0 — 4 frictions filed ([#332](https://github.com/let-sunny/canicode/issues/332))
 
