@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [Onboarding execution test on v0.10.0](#onboarding-execution-test-on-v0100--4-frictions-filed-332) | Dual-agent methodology surfaced 4 first-run frictions (#338 npx, #339 MCP restart, #340 skill overwrite, #341 grade-only message); all filed for 0.10.1 | 04-19 |
 | [ADR-014: npm-bundled skill distribution](#adr-014-skill-distribution-via-npm-package--explicit-canicode-init-install-318319) | Skills ship inside the npm package; `canicode init` installs them into the user's `.claude/skills/`; no marketplace, no postinstall hook | 04-18 |
 | [ADR-012: annotate-by-default, definition write opt-in](#adr-012-safer-write-default--annotate-by-default-definition-write-opt-in-295) | Instance-override throws route to annotation instead of propagating to source definition; definition write becomes opt-in per-run flag | 04-18 |
 | [True roundtrip: gotcha answers → Figma design](#true-roundtrip-gotcha-answers--figma-design-281) | gotcha 답변을 use_figma로 디자인에 적용 (속성 수정 8룰 + 구조 수정 4룰 + 어노테이션 4룰) | 04-17 |
@@ -34,6 +35,25 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Interaction: -1 instead of disable](#interaction-score--1-instead-of-disabling-210) | No calibration metric → minimal score, not disable | 03-31 |
 | [Remove Rule Discovery pipeline](#remove-rule-discovery-pipeline-218) | Automated rule creation → manual implementation + calibration | 03-31 |
 | [Separate Converter from measurements](#separate-converter-from-measurements-218) | Converter generates HTML only, orchestrator runs all measurements | 03-31 |
+
+---
+
+# 2026-04-19
+
+## Onboarding execution test on v0.10.0 — 4 frictions filed ([#332](https://github.com/let-sunny/canicode/issues/332))
+
+**Before**: ADR-014 (#318/#319, 2026-04-18) shipped `canicode init` and the bundled-skill install path. The decision was validated end-to-end on the maintainer's machine. No fresh-user replay had been run against the published 0.10.0 npm artifact.
+
+**After**: Ran a dual-agent onboarding execution test on freshly-published `canicode@0.10.0` — a fresh Claude Code session role-played a brand-new user from a realistic first-message; the host session moderated. Captured 4 frictions (all 0.10.1 milestone) and 4 positive validations (rows 5, 6, 7, 10 of the walkthrough). Full walkthrough: [Experiment 09](Experiment-09-onboarding-execution-2026-04-19).
+
+**Findings**:
+
+- **[#338](https://github.com/let-sunny/canicode/issues/338)** — README install line shows bare `canicode init` without `npx`; fresh shell hits exit 127. AI subject auto-recovered with `npx -y`; human user would not. Fix shipped in PR [#343](https://github.com/let-sunny/canicode/pull/343).
+- **[#339](https://github.com/let-sunny/canicode/issues/339)** — Figma MCP just-in-time `claude mcp add` writes `.mcp.json` but tools are not loaded until Claude Code restart. `canicode-roundtrip` Step 0 has no precheck, so users complete analyze + ~5–15 min gotcha survey before Step 4 fails with *"use_figma not loaded"*. Fix: add Step 0 precheck verifying `mcp__figma__use_figma` is callable before any user-facing work.
+- **[#340](https://github.com/let-sunny/canicode/issues/340)** — `canicode-roundtrip` Step 3 writes gotcha answers to `.claude/skills/canicode-gotchas/SKILL.md`, overwriting the source workflow that `canicode init` had installed. Live repro: subsequent `/canicode-gotchas` invocation showed a 3-option recovery menu — the menu IS the friction. Proposed fix: ADR-style append (workflow at top, per-design answer sections accumulate as numbered sections). Cross-cuts [ADR-014](#adr-014-skill-distribution-via-npm-package--explicit-canicode-init-install-318319) — the init install path is now also a recovery path.
+- **[#341](https://github.com/let-sunny/canicode/issues/341)** — Step 5's "Design improved from C to C" reads as failure under [ADR-012](#adr-012-safer-write-default--annotate-by-default-definition-write-opt-in-295). Annotations don't move the rule-engine score, but they ARE the value (gotcha answers captured as design-embedded context for code-gen). Fix: replace grade-only message with `X resolved / Y annotated / Z remaining` issues-delta breakdown.
+
+**Methodology — Dual-agent observation**: Two Claude Code sessions on different working directories. The subject (fresh, empty context) gets the realistic first-message. The moderator observes every tool call, file write, and skill invocation. Captures friction in real time without contaminating subject behavior. AI subjects are more tolerant of cryptic errors than humans, so observed failure rates are a lower bound on human friction. N=1 subject is the main limitation; replication with different first-messages would strengthen attribution. Worth codifying as a release-gate for minor/major versions if 0.10.1 re-test holds up.
 
 ---
 
