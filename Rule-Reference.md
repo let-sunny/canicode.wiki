@@ -42,13 +42,13 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 **Fix:** Use 'Hug' or 'Fill' for at least one axis. Both-axes FIXED → layout completely rigid; horizontal-only FIXED → width won't adapt to parent resize
 
-## `missing-size-constraint` (score: -8, risk)
+## `missing-size-constraint` (score: -1, missing-info)
 
-**Why:** Without min/max-width, AI has no bounds — generated code may collapse or stretch indefinitely
+**Why:** Width sizing without explicit bounds (FIXED root or FILL chained to a bounded ancestor) is structurally indistinguishable from missing information — AI cannot tell whether the designer intended responsive stretching, a fixed cap, or simply forgot to set min/max
 
-**Impact:** Content becomes unreadable or invisible at extreme screen sizes
+**Impact:** Generated code either guesses hard-coded widths or omits responsive constraints; either way the runtime layout drifts from the design intent at viewports the designer never explicitly considered
 
-**Fix:** Set min-width and/or max-width so AI can generate proper size constraints
+**Fix:** Answer the gotcha to declare intent (responsive vs. fixed-by-design vs. instance override), then encode the answer in Figma sizing — FILL/HUG with min/max for responsive bounds, FIXED only when intentionally non-responsive
 
 ---
 
@@ -149,7 +149,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 # Interaction
 
-## `missing-interaction-state` (score: -1, suggestion)
+## `missing-interaction-state` (score: -1, missing-info)
 
 **Why:** Interactive components without state variants force AI to guess hover/focus/disabled appearances — or skip them entirely
 
@@ -157,7 +157,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 **Fix:** Add state variants (Hover, Disabled, Focus, Active) to interactive components in Figma
 
-## `missing-prototype` (score: -3, missing-info) (DISABLED)
+## `missing-prototype` (score: -1, missing-info)
 
 **Why:** Interactive elements without prototype interactions give AI no information about navigation or behavior
 
