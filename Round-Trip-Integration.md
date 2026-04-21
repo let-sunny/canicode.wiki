@@ -2,6 +2,8 @@
 
 > **Epic**: [#241 — canicode as quality gate in Figma MCP round-trip workflow](https://github.com/let-sunny/canicode/issues/241)
 
+Canonical architecture detail lives in-repo: **[ADR-004](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md#adr-004-score--gotcha-burden-prediction)** (score ↔ gotcha burden), **[ADR-017](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md#adr-017-rulegotcha-output-channels--rule-based-best-practice-detection-gotcha-as-annotation-output)** (rule vs gotcha output channels), **[ADR-009](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md#adr-009-gotcha-delivery-via-orchestration-skill)** / **[ADR-010](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md#adr-010-roundtrip--gotcha-answers-applied-back-to-figma-design)** (orchestration + apply back to Figma).
+
 ## Core Value
 
 **Reduce token waste by running analysis before code generation.**
@@ -11,72 +13,98 @@ Without canicode:
   Design → Code gen (tokens) → bad result → add gotcha → regen (tokens) → repeat...
 
 With canicode:
-  Design → Analyze → Gotcha survey → Gotchas ready → Code gen (tokens ×1) → good result
+  Design → Analyze → Gotcha survey → Answers applied / saved → Code gen (tokens ×1) → good result
 ```
 
-## canicode's Role — Two Things Only
+## canicode's Role
 
-| Role | Description | Status |
-|------|-------------|--------|
-| **Diagnosis** | Find where design info is lacking | Done (analyze) |
-| **Gotcha elicitation** | Ask users about lacking points, save as gotcha | To implement (#236) |
+| Role | Description |
+|------|-------------|
+| **Diagnosis** | `analyze` — rule-based detection on the design tree; readiness score and per-rule issues |
+| **Gotcha elicitation** | `gotcha-survey` — questions derived from the same detection pass; answers for downstream implementation or round-trip apply |
 
-Post-implementation verification, iteration, and round-trip loops are the user's natural workflow. canicode does NOT orchestrate the round-trip loop.
+Post-implementation verification and iteration are the user's workflow. canicode does not own the final code-generation step — that runs in Figma's **`figma-implement-design`** skill after the design is information-complete (see [ADR-013](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md) scope boundary in the repo Decision Log).
 
-## canicode vs Gotchas — Different Layers
+## Score and gotchas — parallel outputs (ADR-004 + ADR-017)
 
-- **Gotchas**: General implementation know-how — accumulated by humans ("use touch target ≥44px on mobile", "use linear-gradient for gradients")
-- **canicode rules**: Structural issue detection for a specific design ("this frame has no auto-layout")
-- **Analysis score = gotcha burden predictor**: Lower score = more manual gotchas needed
+**Analysis score predicts gotcha burden** (ADR-004): a lower grade usually means more manual clarification before implementation is faithful. Score and gotchas are **not** the same mechanism — they are **parallel outputs from the same detection pass**:
+
+| Output | What it represents |
+|--------|---------------------|
+| **Rule / score channel** | Best-practice readiness — structural and systemic issues that affect the grade |
+| **Gotcha / annotation channel** | Missing context Figma cannot encode — surfaced as survey prompts and (with round-trip) annotations for `figma-implement-design` |
+
+So:
 
 ```
-S-grade → near-zero gotchas needed → AI implements directly
-D-grade → many gotchas needed → humans must write each one manually
+S/A-grade → few or no survey questions → smoother handoff to implementation
+D-grade → more issues and more prompts → higher annotation burden
 ```
 
-canicode does NOT generate gotchas automatically. It **finds where gotchas are needed** and **helps users write them** through guided survey questions.
+Gotcha **answers** do not erase rule scores: scores reflect design best-practice state; answers improve **annotation completeness**. The two stay correlated but independent (ADR-017).
+
+## Rules — two purposes (ADR-017)
+
+Rules stay **rule-triggered** (every survey item ties to a rule), but rules differ by **primary purpose**:
+
+| Rule purpose | Primary output | Typical score | Example |
+|--------------|----------------|---------------|---------|
+| **Violation** | Score penalty (best-practice broken) | stronger negatives | `no-auto-layout`, `fixed-size-in-auto-layout` |
+| **Info-collection** | Annotation / intent questions | low penalty (−1 or 0) | `missing-prototype`, `missing-size-constraint` (post-#403) |
+
+Info-collection rules exist because **Figma cannot represent the information natively**, not necessarily because the layout is “wrong.” Violation rules flag structural problems; both can still emit gotcha prompts where implementation context is missing.
+
+## Two kinds of “gotcha” in the ecosystem
+
+- **Team / human know-how** — conventions accumulated outside analysis (“we use 8px grid”, brand notes). Not emitted by canicode unless you capture them yourself.
+- **Rule-triggered survey** — questions **generated from** `analyze` results (`gotcha-survey` MCP or CLI). These are the annotation-oriented prompts aligned with ADR-017.
+
+canicode **does** generate the **survey** from rule hits; it does not replace human design-process knowledge — the two layers complement each other.
 
 ## End-to-End Flow
 
 ```mermaid
 flowchart TD
-    A["① Analyze\n(canicode analyze)"] -->|"S/A grade: no gotchas needed"| C["③ Code gen\n(Figma MCP + AI)"]
-    A -->|"C/D grade: high gotcha burden"| B["② Gotcha survey\n(question per issue → user answers)"]
-    B -->|"Save as skill file"| C
-    C --> D["User reviews result\n(not canicode's job)"]
+    A["① Analyze\n(canicode analyze)"] -->|"Ready / few issues"| C["③ Code gen\n(figma-implement-design)"]
+    A -->|"Issues + survey questions"| B["② Gotcha survey\n(answers per rule / node)"]
+    B -->|"Skill file +/or round-trip apply"| C
+    C --> D["User reviews implementation\n(not canicode's job)"]
 ```
 
-## Gotcha Storage — Figma MCP Skills System
+For **analyze → survey → apply to Figma → re-analyze**, use the **`canicode-roundtrip`** orchestration skill (ADR-009 / ADR-010); standalone survey use **`canicode-gotchas`**.
 
-Figma MCP skills are **markdown files** read by the agent as context. No API, no server, no registration.
+## Gotcha Storage — Figma MCP Skills
+
+Skills are **markdown** (and bundled helpers where applicable) read by the agent. Typical layout after `canicode init`:
 
 ```
 .claude/skills/
-├── figma-use/                      ← Figma built-in (foundation)
-├── figma-implement-design/         ← Figma built-in (code gen)
-├── canicode/                       ← Existing (run analysis)
-└── canicode-gotchas/               ← NEW (survey results saved here)
-    └── SKILL.md
+├── figma-use/                 ← Figma built-in
+├── figma-implement-design/    ← Figma built-in (code gen — downstream of canicode)
+├── canicode/                  ← Run analysis
+├── canicode-gotchas/          ← Survey workflow; per-design answers in SKILL.md
+└── canicode-roundtrip/        ← Full round-trip: analyze → survey → apply → re-analyze
 ```
 
-**Important**: Skills are NOT guaranteed to auto-load. The agent routes based on the `description` field in frontmatter. The connection mechanism between canicode analysis and gotcha skill needs design — options:
-- A) canicode analysis skill explicitly references gotcha skill
-- B) Gotchas included directly in analysis skill output
-- C) User explicitly invokes gotcha skill before code gen
+Skills are not guaranteed to auto-load — routing depends on the skill `description` and user invocation. **`canicode-roundtrip`** is the supported handoff that chains analysis + gotcha + Figma apply; **`figma-implement-design`** does not auto-discover other skills (ADR-009).
 
-## Position in Figma MCP Skills Hierarchy
+## Position in the skills stack (conceptual)
 
 ```
-Figma MCP Skills:
-├── figma-use           (foundation — "how to operate Figma")
-├── gotchas             (implementation know-how — human-accumulated)
-├── custom skills       (team-level — "we use Tailwind")
-└── canicode            (design diagnosis + gotcha elicitation)
+Figma MCP skills:
+├── figma-use              (operate Figma)
+├── figma-implement-design (implementation from design context)
+├── canicode               (diagnose design — analyze)
+├── canicode-gotchas       (collect answers — survey)
+├── canicode-roundtrip     (orchestrate diagnose → gotcha → apply → ready for implement-design)
+└── team custom skills     (stack, tokens, etc.)
 ```
 
-canicode is a **diagnosis layer**, not a gotcha layer. It helps create designs (or prepare gotchas) so that code generation succeeds on the first try.
+canicode is the **design information gate** upstream of `figma-implement-design`: it closes gaps the codegen skill cannot infer from raw structure alone.
 
-## Sub-issues
+## Historical sub-issues (context)
+
+Older tracking items when the round-trip story was still being split across issues:
 
 **Core**
 - [#236](https://github.com/let-sunny/canicode/issues/236) — Gotcha survey generation + skill file storage
@@ -89,8 +117,4 @@ canicode is a **diagnosis layer**, not a gotcha layer. It helps create designs (
 - [#239](https://github.com/let-sunny/canicode/issues/239) — design-tree vs get_design_context token efficiency
 - [#240](https://github.com/let-sunny/canicode/issues/240) — Code→Figma automation
 
-## Implementation Order
-
-1. **#236** (High) — Core. Gotcha survey design + skill file mechanism
-2. **#238** (Medium) — Deliver analysis results to designers inside Figma
-3. **#239 + #240** (Low) — Research
+For current behavior and boundaries, prefer **ADR-004, ADR-009, ADR-010, ADR-013, ADR-017** in the repo over this list.
