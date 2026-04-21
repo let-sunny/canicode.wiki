@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [v0.11.0 release + lint-first deepens into skill prose](#v0110-release--lint-first-deepens-into-skill-prose-423) | Live post-release smoke (fresh-agent, 2 hosts) confirmed 0.11.0's new CLI/skill surface; 23 followup issues filed. Durable decision: extend the 04-20 "Score → Lint" identity shift into `canicode-roundtrip/SKILL.md` itself — remove grade-movement promises, reframe success signal as "gotchas closed / annotated / remaining". | 04-22 |
 | [ADR-017: rule-score vs gotcha-annotation channel split](#adr-017-rule-score-vs-gotcha-annotation-channel-split-402--409) | Same rule fires, two outputs: score (transient, best-practice signal) + annotation (durable, code-gen context). Typed channel vocabulary makes downstream treatment of the two outputs unambiguous. | 04-21 |
 | [info-collection rule purpose + `missing-prototype` re-enable](#info-collection-rule-purpose--missing-prototype-re-enable-406--410) | Classify rules as `violation` (score-primary) vs `info-collection` (annotation-primary). Re-enable `missing-prototype` at -1 — empirically validated 0/24 grade shifts across calibration fixtures. | 04-21 |
 | [ADR-018: analysis scope — `page` vs `component`](#adr-018-analysis-scope--page-vs-component-404--411) | Detect once per run from root node type, thread through every `RuleContext`. CLI `--scope` + MCP param override when heuristic mis-detects. One run, one scope. | 04-21 |
@@ -43,6 +44,24 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Interaction: -1 instead of disable](#interaction-score--1-instead-of-disabling-210) | No calibration metric → minimal score, not disable | 03-31 |
 | [Remove Rule Discovery pipeline](#remove-rule-discovery-pipeline-218) | Automated rule creation → manual implementation + calibration | 03-31 |
 | [Separate Converter from measurements](#separate-converter-from-measurements-218) | Converter generates HTML only, orchestrator runs all measurements | 03-31 |
+
+---
+
+# 2026-04-22
+
+## v0.11.0 release + lint-first deepens into skill prose ([#423](https://github.com/let-sunny/canicode/issues/423))
+
+**Before**: v0.11.0 shipped with new CLI surface (`init --cursor-skills`), new rule subtype (info-collection), scope-aware rule behavior, and split rule-score/gotcha-annotation channels. The "Score → Lint and roundtrip" identity shift (see [2026-04-20 entry](#identity-copy-score--lint-and-roundtrip-package--readme--repo-description)) had updated the package description, README Step 4, and repo description — but `canicode-roundtrip/SKILL.md` still promised "half-weight density now produces a small visible movement when annotations are recognised."
+
+**Release smoke method**: Fresh-agent onboarding test against the published 0.11.0 — two hosts (Claude Code + Cursor), both given only the GitHub URL and a "my friend recommended this" framing, no pre-briefing. Both agents successfully onboarded (installed skills, registered MCPs, ran `/canicode-roundtrip`) without prompt engineering — strong signal that README + `docs setup` reach the AI onboarding bar the release was targeting.
+
+**What the smoke measured that the pipeline can't**: full roundtrip against a live Figma file (Simple Design System community fixture) exercised the ADR-012 default path, the ADR-017 channel split at read-side (annotations recognised in re-analyze), and the instance-child silent-ignore fix from [#401](https://github.com/let-sunny/canicode/pull/401). All worked in live as designed.
+
+**After**: 23 followup issues filed ([#420–#442](https://github.com/let-sunny/canicode/issues?q=is%3Aissue+created%3A2026-04-22)). Durable reframe captured in [#423](https://github.com/let-sunny/canicode/issues/423): **grade movement is no longer a roundtrip success metric**. Roundtrip SKILL.md will be rewritten to signal success as "N gotchas closed, M annotated, K remaining — ready for code-gen" rather than grade drift. Two channels confirmed stale for the same reason: grade is a best-practice snapshot (transient, per ADR-017), not a completion metric. Also triggers ripple edits in `canicode-gotchas/SKILL.md` and README "Roundtrip Workflow".
+
+**Rationale**: The 04-20 identity shift stopped at external surface (package, README, repo description) because internal prose hadn't been audited yet. Live smoke surfaced the stale promise in the skill's own prose within one roundtrip run. Fixing it now prevents a recurring "why didn't the grade move?" confusion for every future roundtrip user, and aligns the skill with the lint-first direction that rule-based channel work ([ADR-017](https://github.com/let-sunny/canicode/blob/main/.claude/docs/ADR.md#adr-017-rule-based-best-practice-detection-and-annotation-output-402--406)) already codified at the code layer.
+
+**Other high-signal findings (for 0.11.1 patch)**: helpers.js `walk()` crashes on TEXT/VECTOR nodes because `node.children` is a throwing getter that the existing try/catch doesn't cover ([#421](https://github.com/let-sunny/canicode/issues/421)); `upsert-gotcha-section --section -` fails cac parsing ([#420](https://github.com/let-sunny/canicode/issues/420)); agent-setup flow leaks the Figma token into chat transcripts ([#442](https://github.com/let-sunny/canicode/issues/442)). None block 0.11.0 but together justify a fast 0.11.1 patch rather than rolling into 0.12.
 
 ---
 
