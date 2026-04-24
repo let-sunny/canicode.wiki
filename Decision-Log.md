@@ -4,7 +4,8 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
-| [Codegen-ready grade threshold becomes user-configurable](#codegen-ready-grade-threshold-becomes-user-configurable-480) | `isReadyForCodeGen` was hardcoded at grade ≥ A (≥ 85%). Real users want both directions — tighten to S-only for high-stakes screens, loosen to B+ for exploratory work. Threshold moves into config, default unchanged. | 04-25 |
+| [`isReadyForCodeGen` is a recommendation, not a flow gate](#isreadyforcodegen-is-a-recommendation-not-a-flow-gate-481--482) | The skill prose was auto-skipping the gotcha survey when `isReadyForCodeGen` was `true`, but the flag was meant as a hint, not a gate. A real user observed an A-grade design silently bypass questions she wanted to see. Skills now branch on `questions[]` (the actual signal) and always ask the user before skipping. | 04-25 |
+| [Codegen-ready grade threshold becomes user-configurable](#codegen-ready-grade-threshold-becomes-user-configurable-480--483) | `isReadyForCodeGen` was hardcoded at grade ≥ A (≥ 85%). Real users want both directions — tighten to S-only for high-stakes screens, loosen to B+ for exploratory work. Threshold moves into config, default unchanged. | 04-25 |
 | [Server-level `instructions` + `docs channels` topic for skill discovery](#server-level-instructions--docs-channels-topic-for-skill-discovery-477--479) | Agents asked to "run canicode-roundtrip" enumerate MCP tools, miss the skill, and propose to re-implement. Surface the channel matrix (MCP tools vs skills vs CLI) at the server-level `instructions` field and via a new `docs(topic="channels")` so the skill-vs-tool boundary reaches the agent before the wrong inference fires. | 04-25 |
 | [`server.json` metadata sync check in CI](#serverjson-metadata-sync-check-in-ci-476--478) | `server.json` (MCP registry manifest) had stale "39 rules" + v0.5.2 since v0.11.0 release; an agent surfaced the wrong rule count to a user during a real session. Added `pnpm check:server-json` to CI that compares server.json to package.json + RULE_ID_CATEGORY count, fails on drift. | 04-25 |
 | [ADR-019: annotation payload carries user intent; scene-write outcome is metadata](#adr-019-annotation-payload-carries-user-intent-scene-write-outcome-is-metadata-444--445) | If we couldn't write the value, the annotation must tell code-gen what the user intended — that is the annotation's whole purpose. Extends `AcknowledgmentSchema` from `{nodeId, ruleId}` to include structured `intent` + `sceneWriteOutcome` fields; canvas text leads with the answer, not the fallback. | 04-22 |
@@ -53,7 +54,26 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 # 2026-04-22
 
-## Codegen-ready grade threshold becomes user-configurable ([#480](https://github.com/let-sunny/canicode/issues/480))
+## `isReadyForCodeGen` is a recommendation, not a flow gate ([#481](https://github.com/let-sunny/canicode/issues/481) / [#482](https://github.com/let-sunny/canicode/pull/482))
+
+**Before**: Both `canicode-roundtrip` and `canicode-gotchas` skills branched on `isReadyForCodeGen` to decide whether to run the gotcha survey at all. If the flag was `true` (default ≥ A), the skill told the user "ready for code generation with no gotchas needed" and skipped to code-gen. The core (`generateGotchaSurvey`) always returned the full `questions[]` array regardless of grade — the auto-skip was purely a skill-prose decision. A real user yesterday watched her A-grade design bypass questions she wanted to see, and asked "is this cut adjustable?" — the deeper question turned out to be "why is the cut a cut at all?"
+
+**Decision**: `isReadyForCodeGen` was always meant as a hint ("this design has fewer required questions, you can probably ship") — not a gate ("we will skip the survey for you"). The skill prose ossified the hint into a gate. Both SKILL.md files now:
+
+1. Surface the grade as a banner only — purely informational, never a flow control.
+2. Branch on `questions[]` (the actual signal — empty means nothing to survey), not on `isReadyForCodeGen`.
+3. Always ask the user before skipping to code-gen, even when the survey is empty (`"No gotchas surfaced. Continue?"`).
+4. When `isReadyForCodeGen=true` AND `questions[]` is non-empty, present the questions as **optional** and let the user choose to review or skip.
+
+The Step 1 description of the flag in both SKILL.md files was also reframed from `"boolean gate for gotcha skip"` / `"whether the design can be implemented without gotchas"` to `"recommendation flag — true suggests the survey can be skipped, but the user always confirms"`.
+
+**Why this surfaced now**: The original skill prose was written when `isReadyForCodeGen` was the only signal — a binary "ship it" verdict from the grade. After the [04-20 identity shift](#identity-copy-score--lint-and-roundtrip-package--readme--repo-description) (score → lint signal, gotcha annotations carry the durable contract), `isReadyForCodeGen` no longer means "done", just "fewer required questions". But the skill prose hadn't been updated, so it kept executing the old "ship it" semantics. The user's question crystallized the gap: **the cut shouldn't exist at all in a flow-control sense; the user should always see what's there and decide.**
+
+**Why two PRs (#481 prose, #480 threshold)**: Initially the threshold-config issue ([#480](https://github.com/let-sunny/canicode/issues/480)) was framed as "let users tighten/loosen the grade cut". When the user heard the framing, she clarified that her real intent was deeper — `isReadyForCodeGen` should be informational regardless of grade, never auto-skip. So the two concerns separated: [#481](https://github.com/let-sunny/canicode/issues/481) removes the gate behavior from the skill (this entry); [#480](https://github.com/let-sunny/canicode/issues/480--483) makes the recommendation threshold itself configurable for users who want stricter or looser hints. Both ship together but address different layers (consumption vs. computation).
+
+**Impact**: Skill-prose-only change — no TS source touched (the core was already correct). The fix sits at exactly the layer where the wrong behavior was defined. ADR-016 stays compliant: the new prose branches on pre-computed server-side fields (no skill-side counting / parsing). Forward-compatible — any future surfaces that consume `isReadyForCodeGen` should treat it as a recommendation, not a gate.
+
+## Codegen-ready grade threshold becomes user-configurable ([#480](https://github.com/let-sunny/canicode/issues/480) / [#483](https://github.com/let-sunny/canicode/pull/483))
 
 **Before**: `isReadyForCodeGen(grade)` in `src/core/engine/scoring.ts:153-155` returned `true` for grades S, A+, and A — a hardcoded ≥ 85% cut. The flag is the primary signal `gotcha-survey` uses to decide whether to surface questions or skip them ("ready for code generation"). A user running a real roundtrip yesterday saw an A-grade design auto-pass the survey and asked whether the cut is configurable. It is not.
 
