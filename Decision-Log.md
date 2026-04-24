@@ -4,6 +4,9 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [Codegen-ready grade threshold becomes user-configurable](#codegen-ready-grade-threshold-becomes-user-configurable-480) | `isReadyForCodeGen` was hardcoded at grade ≥ A (≥ 85%). Real users want both directions — tighten to S-only for high-stakes screens, loosen to B+ for exploratory work. Threshold moves into config, default unchanged. | 04-25 |
+| [Server-level `instructions` + `docs channels` topic for skill discovery](#server-level-instructions--docs-channels-topic-for-skill-discovery-477--479) | Agents asked to "run canicode-roundtrip" enumerate MCP tools, miss the skill, and propose to re-implement. Surface the channel matrix (MCP tools vs skills vs CLI) at the server-level `instructions` field and via a new `docs(topic="channels")` so the skill-vs-tool boundary reaches the agent before the wrong inference fires. | 04-25 |
+| [`server.json` metadata sync check in CI](#serverjson-metadata-sync-check-in-ci-476--478) | `server.json` (MCP registry manifest) had stale "39 rules" + v0.5.2 since v0.11.0 release; an agent surfaced the wrong rule count to a user during a real session. Added `pnpm check:server-json` to CI that compares server.json to package.json + RULE_ID_CATEGORY count, fails on drift. | 04-25 |
 | [ADR-019: annotation payload carries user intent; scene-write outcome is metadata](#adr-019-annotation-payload-carries-user-intent-scene-write-outcome-is-metadata-444--445) | If we couldn't write the value, the annotation must tell code-gen what the user intended — that is the annotation's whole purpose. Extends `AcknowledgmentSchema` from `{nodeId, ruleId}` to include structured `intent` + `sceneWriteOutcome` fields; canvas text leads with the answer, not the fallback. | 04-22 |
 | [v0.11.0 release + lint-first deepens into skill prose](#v0110-release--lint-first-deepens-into-skill-prose-423) | Live post-release smoke (fresh-agent, 2 hosts) confirmed 0.11.0's new CLI/skill surface; 23 followup issues filed. Durable decision: extend the 04-20 "Score → Lint" identity shift into `canicode-roundtrip/SKILL.md` itself — remove grade-movement promises, reframe success signal as "gotchas closed / annotated / remaining". | 04-22 |
 | [ADR-017: rule-score vs gotcha-annotation channel split](#adr-017-rule-score-vs-gotcha-annotation-channel-split-402--409) | Same rule fires, two outputs: score (transient, best-practice signal) + annotation (durable, code-gen context). Typed channel vocabulary makes downstream treatment of the two outputs unambiguous. | 04-21 |
@@ -49,6 +52,42 @@ Every major decision with context and rationale. For when you ask "why did we do
 ---
 
 # 2026-04-22
+
+## Codegen-ready grade threshold becomes user-configurable ([#480](https://github.com/let-sunny/canicode/issues/480))
+
+**Before**: `isReadyForCodeGen(grade)` in `src/core/engine/scoring.ts:153-155` returned `true` for grades S, A+, and A — a hardcoded ≥ 85% cut. The flag is the primary signal `gotcha-survey` uses to decide whether to surface questions or skip them ("ready for code generation"). A user running a real roundtrip yesterday saw an A-grade design auto-pass the survey and asked whether the cut is configurable. It is not.
+
+**Decision**: Move the threshold into rule-config and surface it through every entry point (CLI flag, MCP parameter, `configPath` JSON). Default stays at grade A (≥ 85%) so existing behavior is preserved. The function signature changes from `isReadyForCodeGen(grade)` to `isReadyForCodeGen(grade, threshold)`; all call sites have the score report in scope so the threshold is cheap to thread through. Surface naming: `codegenReadyMinGrade` (discrete grade values match user mental model — `S | A+ | A | B+ | …` — rather than a percentage that maps to grade boundaries anyway).
+
+**Why this surfaced now**: The original hardcoded cut was inherited from the early "Score → grade" framing where A meant "the design is good, ship it". After the [04-20 identity shift](#identity-copy-score--lint-and-roundtrip-package--readme--repo-description) — score is a lint signal, gotcha annotations carry the durable contract — A is no longer "done", it just means "fewer required questions". Two real-world needs both broke against the hardcoded cut: a high-stakes screen team wanted S-only ("even one missing-info answer matters") and an exploratory team wanted B+ ("generate now, refine later"). The threshold being a single global constant became the bottleneck.
+
+**Impact**: Implementation is small (one threshold field + signature change + three surface plumbings + tests on grade boundaries). No score recalibration, no rule-config breakage, no annotation contract change — the cut is a pure consumer of the existing grade. Wiki Decision Log entry pre-records the rationale so the next user who asks "why is the default A?" can read it without spelunking through git history.
+
+## Server-level `instructions` + `docs channels` topic for skill discovery ([#477](https://github.com/let-sunny/canicode/issues/477) / [#479](https://github.com/let-sunny/canicode/pull/479))
+
+**Before**: A user asked their agent to "run canicode-roundtrip" during a real session. The agent enumerated the canicode MCP tools (`analyze`, `gotcha-survey`, `visual-compare`, `list-rules`, `docs`, `version`), did **not** see `canicode-roundtrip`, and concluded it must be re-implemented as an MCP tool — proposing to compose it from the existing analysis tools. The agent eventually self-corrected to "ah, it's a skill, install via OpenClaw / `npx canicode init`", but the detour wasted turns and confused the user. README and SKILL.md both correctly label roundtrip as a skill, but those documents were never reached: the first signal the agent consulted was the MCP tool list, which gave no channel hint at all.
+
+**Decision**: Surface the channel matrix at two MCP-server-level entry points so it lands in the agent's context **before** it can make the wrong inference:
+
+1. **`McpServer` `instructions` field**. Most modern MCP clients (Claude Code, Cursor) feed this to the agent on connect. The instructions explicitly state which features are MCP tools vs skills vs CLI, and that skills require `npx canicode init` (or `--cursor-skills`). They also include the directive: "Don't try to compose roundtrip out of MCP tools; the write-back orchestration lives inside the skill."
+2. **New `docs(topic="channels")` topic**. For agents that bypass the connect-time instructions or want to double-check, `docs channels` returns a full channel matrix table.
+
+**Why this layering**: README and SKILL.md are correct but invisible to an agent that already thinks it has a complete picture from the MCP tool list. The fix has to intercept at the same surface where the wrong inference happens — server-level `instructions` is exactly that surface (it's part of the MCP handshake response, not a separate tool the agent has to think to call). The `channels` docs topic is the fallback for repeat-confirm cases.
+
+**Impact**: One file changed (`src/mcp/server.ts`). No schema changes, no breaking changes for existing clients (clients that ignore `instructions` continue to work). Forward-compatible — when more channels are added (e.g. a desktop GUI), the matrix is a single edit point. Acceptance criterion: an agent told "run canicode-roundtrip on $URL" against a fresh canicode-MCP install should reach the skill in one turn (or instruct the user to `npx canicode init` if not installed) without proposing to re-implement.
+
+## `server.json` metadata sync check in CI ([#476](https://github.com/let-sunny/canicode/issues/476) / [#478](https://github.com/let-sunny/canicode/pull/478))
+
+**Before**: `server.json` is the MCP registry manifest — what package registries surface as the canicode server's description. It declared "39 rules" (untrue since the rule registry was reorganized to 16) and version `0.5.2` (versus the actual `0.11.2`). Last touched at the v0.11.0 release commit and never updated since. An agent reading the file during a real roundtrip session relayed "39 rules" to the user. The drift class is structural: the file lives in the repo root and looks meta-data-ish, so it falls outside the day-to-day rule + scoring change loop, and the release workflow had no step that touched it.
+
+**Decision**: Two-part fix:
+
+1. Bump the immediate values to match `package.json` + the rule registry (`16 rules`, `0.11.2`).
+2. Add `pnpm check:server-json` — a tsx script that imports `RULE_ID_CATEGORY` from the live source, reads `server.json` and `package.json`, and asserts: (a) `server.json.version` matches `package.json.version`, (b) the same for `packages[0].version`, (c) the rule count claimed in the description matches `Object.keys(RULE_ID_CATEGORY).length`. Wired into CI alongside the existing `check:skill-determinism` step so any future drift trips a PR check before merge.
+
+**Why a CI guard, not a release-time fix-up**: A release-time auto-bumper would silently rewrite the description; the CI guard keeps the description authored (intentional copy) but prevents drift in the structured fields. It also catches the same drift class — the rule count — which a version-only bumper would miss. The guard is cheap (one tsx invocation, milliseconds) and the failure mode is loud and self-explanatory.
+
+**Impact**: Two stale strings fixed; one file added (`scripts/check-server-json.ts`); one CI step added. No behavior change for end users — the affected fields are only read by registries and by curious agents. The CI guard prevents a recurrence and is reusable as a template for any other "canonical version reference" that drifts (mirror in CLI banner, plugin manifest, etc.).
 
 ## ADR-019: annotation payload carries user intent; scene-write outcome is metadata ([#444](https://github.com/let-sunny/canicode/issues/444) / [#445](https://github.com/let-sunny/canicode/pull/445))
 
