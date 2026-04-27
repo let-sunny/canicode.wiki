@@ -4,6 +4,7 @@ Every major decision with context and rationale. For when you ask "why did we do
 
 | Decision | Key takeaway | Date |
 |---|---|---|
+| [Componentization bootstrap reframe: cross-file library matching → in-file promote/swap/Code Connect](#componentization-bootstrap-reframe-cross-file-library-matching--in-file-promoteswapcode-connect-508-supersedes-328) | Closed #328 (suggest similar main component from same file). Reframed as in-file componentization bootstrap (#508): analyze duplicates → promote → swap → optional Code Connect handoff. Avoids Enterprise-tier API dependency, base rate ≈ 100% when duplicates exist, and ships the full value (not ⅓) by chaining promote + swap + handoff in one flow. | 04-27 |
 | [`isReadyForCodeGen` is a recommendation, not a flow gate](#isreadyforcodegen-is-a-recommendation-not-a-flow-gate-481--482) | The skill prose was auto-skipping the gotcha survey when `isReadyForCodeGen` was `true`, but the flag was meant as a hint, not a gate. A real user observed an A-grade design silently bypass questions she wanted to see. Skills now branch on `questions[]` (the actual signal) and always ask the user before skipping. | 04-25 |
 | [Codegen-ready grade threshold becomes user-configurable](#codegen-ready-grade-threshold-becomes-user-configurable-480--483) | `isReadyForCodeGen` was hardcoded at grade ≥ A (≥ 85%). Real users want both directions — tighten to S-only for high-stakes screens, loosen to B+ for exploratory work. Threshold moves into config, default unchanged. | 04-25 |
 | [Server-level `instructions` + `docs channels` topic for skill discovery](#server-level-instructions--docs-channels-topic-for-skill-discovery-477--479) | Agents asked to "run canicode-roundtrip" enumerate MCP tools, miss the skill, and propose to re-implement. Surface the channel matrix (MCP tools vs skills vs CLI) at the server-level `instructions` field and via a new `docs(topic="channels")` so the skill-vs-tool boundary reaches the agent before the wrong inference fires. | 04-25 |
@@ -51,6 +52,32 @@ Every major decision with context and rationale. For when you ask "why did we do
 | [Separate Converter from measurements](#separate-converter-from-measurements-218) | Converter generates HTML only, orchestrator runs all measurements | 03-31 |
 
 ---
+
+# 2026-04-27
+
+## Componentization bootstrap reframe: cross-file library matching → in-file promote/swap/Code Connect ([#508](https://github.com/let-sunny/canicode/issues/508) supersedes [#328](https://github.com/let-sunny/canicode/issues/328))
+
+**Before**: Issue #328 framed similarity matching as *"surface a likely main component candidate from the same file"* so the gotcha survey could ask the designer "is this frame meant to be an instance of `<MainComponent>`?" The plan was deferred to backlog with three named revisit conditions: post-launch user demand, base-rate telemetry, and an auto-swap follow-up issue (without which the work captured only ⅓ of the value).
+
+**After**: Closed #328, opened #508 with a different framing. canicode itself becomes the bootstrap tool for building a component library inside the file:
+
+```
+analyze (missing-component Stage 3 — already detects N free-floating frames with identical structure)
+  → batched gotcha: "Promote frame_1 to main, replace others with instances?"
+  → roundtrip Strategy B: createComponentFromNode(frame_1) + replace-with-instance for the rest
+  → re-analyze: duplicate-frame issues drop to 0
+  → [NEW] Code Connect handoff (opt-in): mcp__figma__get_code_connect_suggestions → add_code_connect_map
+  → figma-implement-design uses the mapping for accurate code
+```
+
+**Why**: the original framing assumed main components live in the same file as the analyzed scope. In practice they live in a **separate library file**, and matching across files requires Enterprise-tier API access (`figma.teamLibrary.*`, `GET /v1/teams/:team_id/components`) — excluding most users. The bootstrap framing sidesteps that entirely:
+
+- **Enterprise API not required** — every step is in-file
+- **Base rate ≈ 100% when duplicates exist** — no probabilistic library lookup that might fire 1-in-50 designs
+- **Closes the half-value gap** — promote + swap + Code Connect ship as one flow, not ⅓ of the value (which was #328's deferral concern #3)
+- **Aligns with canicode's mission** — *make the file information-complete*. Building the component vocabulary inside the file IS information curation; library lookup is external information import.
+
+**Impact**: #508 is the new home; #328's three deferral conditions carry over and concern H ("base-rate measurement on existing fixtures") explicitly gates the heaviest step (Code Connect handoff). Code-side findings logged in the issue: `missing-component` Stage 3 already detects sibling duplicates via `buildFingerprint`; `Strategy B` is the only Strategy without a code-side primitive (currently only inline JS in `roundtrip-protocol.md:314-319`); `mcp__figma__add_code_connect_map` exists but is unused. The 7-step decomposition in #508 lets us land base-rate audit + decision doc before any code, then build primitive → swap → cross-parent → batched gotcha → handoff in order, gating the final step on whether earlier ones prove valuable.
 
 # 2026-04-22
 
