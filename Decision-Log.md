@@ -296,6 +296,8 @@ Three decisions shipped in [v0.10.3](Release-0.10.3) — all fed by the v0.10.2 
 
 **After**: Single command — `npx canicode init --token figd_xxx` — saves the Figma MCP token and installs all three skills (`canicode-roundtrip`, `canicode-gotchas`, `canicode`) into the user's `.claude/skills/` directory. Flags: `--global` (install to `~/.claude/skills/` instead of the project-local `./.claude/skills/`), `--no-skills` (preserve the pre-#318 token-only behavior), `--force` (overwrite existing skill files without prompting). The skill files (including `canicode-roundtrip`'s `SKILL.md` + `helpers.js`) are bundled inside the published npm tarball via `package.json`'s `files` array.
 
+> **Subsequent change ([#505](https://github.com/let-sunny/canicode/issues/505), 2026-04-27)**: `--no-skills` was removed. Token-only management now lives under a separate surface — `canicode config set-token` — so `init` always means "install skills (and persist a token if one is supplied or prompted)." Bare `npx canicode init` in a TTY now prompts for the token interactively; the non-TTY fallback prints the setup guide. `--cursor-skills` was added to also install Cursor copies under `.cursor/skills/`. See the [Setup](Setup) page for the current flag set.
+
 **Rationale**:
 - **Auto-discovery scope** — Claude Code only scans `<project>/.claude/skills/` and `~/.claude/skills/`; files under `node_modules/canicode/skills/` are invisible. Installation has to land skills in one of the two scanned directories.
 - **No marketplace exists** — there is no first-party Claude Code skill marketplace today. npm is already where canicode users install canicode itself, so bundling skills alongside the package removes a whole second distribution channel.
