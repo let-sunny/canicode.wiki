@@ -34,3 +34,4 @@
 - [07 — Roundtrip E2E](Roundtrip-Experiment-2026-04-17)
 - [08 — Plugin API Capabilities](Plugin-API-Capability-Experiment-2026-04-17)
 - [09 — Onboarding Execution (v0.10.0)](Experiment-09-onboarding-execution-2026-04-19)
+- [10 — Handoff Channel Attribution](Experiment-10-handoff-attribution-2026-04-27)
