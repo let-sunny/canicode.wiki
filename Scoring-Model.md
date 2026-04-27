@@ -61,6 +61,7 @@ Category weights were removed in [#196](https://github.com/let-sunny/canicode/is
 | **risk** | Implementable now but will break or increase cost later |
 | **missing-info** | Information absent, forcing developers to guess |
 | **suggestion** | Not immediately problematic, improves systemization |
+| **note** (#519) | Zero-impact tier. Surfaces in the report and (when `purpose === info-collection`) the gotcha survey, but never moves the grade. Canonical home for annotation-primary rules — `missing-prototype`, `missing-interaction-state`, `missing-size-constraint`, `unmapped-component`. |
 
 # Grade Thresholds
 

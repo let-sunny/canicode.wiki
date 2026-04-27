@@ -1,4 +1,4 @@
-Complete reference for all 16 analysis rules — auto-generated from rule-config.ts + rule registry.
+Complete reference for all 17 analysis rules — auto-generated from rule-config.ts + rule registry.
 
 > **This page is auto-generated** by `scripts/sync-rule-docs.ts`. Do not edit manually — changes will be overwritten.
 
@@ -42,7 +42,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 **Fix:** Use 'Hug' or 'Fill' for at least one axis. Both-axes FIXED → layout completely rigid; horizontal-only FIXED → width won't adapt to parent resize
 
-## `missing-size-constraint` (score: -1, missing-info)
+## `missing-size-constraint` (score: 0, note)
 
 **Why:** Width sizing without explicit bounds (FIXED root or FILL chained to a bounded ancestor) is structurally indistinguishable from missing information — AI cannot tell whether the designer intended responsive stretching, a fixed cap, or simply forgot to set min/max
 
@@ -93,6 +93,14 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 **Impact:** AI must generate separate implementations for each variant instead of a single parameterized component
 
 **Fix:** Ensure all variants share the same child structure, using visibility toggles for optional elements
+
+## `unmapped-component` (score: 0, note)
+
+**Why:** Without a Code Connect mapping, figma-implement-design regenerates the same markup every time this component appears in a screen — wasting tokens and risking drift.
+
+**Impact:** Future roundtrips on screens containing this component cannot reuse your existing code; they regenerate markup that may not match the canonical implementation.
+
+**Fix:** Run /canicode-roundtrip on this component to register a mapping. Figma's get_code_connect_map will skip if a mapping already exists.
 
 ---
 
@@ -149,7 +157,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 # Interaction
 
-## `missing-interaction-state` (score: -1, missing-info)
+## `missing-interaction-state` (score: 0, note)
 
 **Why:** Interactive components without state variants force AI to guess hover/focus/disabled appearances — or skip them entirely
 
@@ -157,7 +165,7 @@ Complete reference for all 16 analysis rules — auto-generated from rule-config
 
 **Fix:** Add state variants (Hover, Disabled, Focus, Active) to interactive components in Figma
 
-## `missing-prototype` (score: -1, missing-info)
+## `missing-prototype` (score: 0, note)
 
 **Why:** Interactive elements without prototype interactions give AI no information about navigation or behavior
 
